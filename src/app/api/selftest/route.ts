@@ -5,6 +5,7 @@ import { applyBackgroundSpacing, buildReminders, getReminderService, toNativeId 
 import { createSeedData, hhmmToMinutes, minutesToHHMM, durationText, secondsText, todayKey, parseImportedData, ALL_THEMES, type Theme } from "@/lib/model";
 import { PALETTES, PALETTE_GROUPS } from "@/lib/palettes";
 import { normalizePlannerData, presetSettings } from "@/lib/model";
+import { PROVIDER_DEFAULTS, detectProvider, openAiBaseUrl } from "@/lib/ai";
 import { applyDataAction, buildContext, describeAction, parseReply, quickPrompts, systemPrompt, validateActions } from "@/lib/assistant";
 import {
   SUPPORT_DEFAULTS,
@@ -588,6 +589,17 @@ export async function GET() {
     check("Asistente: atajos según el perfil", quickPrompts("autism", { hasRun: false, lowDemand: false }).includes("Ha cambiado el plan") && quickPrompts("adhd", { hasRun: false, lowDemand: false }).includes("No consigo empezar"));
     const migrated = normalizePlannerData({ ...seed, settings: { ...seed.settings, ai: { ...seed.settings.ai, provider: "anthropic", model: "claude-3-5-haiku-latest", features: { breakdown: true, compile: true, estimate: false, tone: false } } } } as never);
     check("Datos antiguos: modelo retirado se actualiza y aparece el asistente", migrated.settings.ai.model === "claude-haiku-4-5" && migrated.settings.ai.features.assistant === true && migrated.settings.ai.aboutMe === "");
+    check(
+      "IA: reconoce el proveedor por la clave",
+      detectProvider("gsk_abc") === "groq" && detectProvider("sk-ant-x") === "anthropic" && detectProvider("sk-or-v1-x") === "openrouter" && detectProvider("AIzaX") === "google" && detectProvider("sk-proj-x") === "openai" && detectProvider("hola") === null,
+    );
+    check("IA: Groq usa su dirección compatible con OpenAI", openAiBaseUrl({ provider: "groq", baseUrl: "" }) === "https://api.groq.com/openai/v1" && PROVIDER_DEFAULTS.groq.model.includes("gpt-oss"));
+    const groqFixed = normalizePlannerData({ ...seed, settings: { ...seed.settings, ai: { ...seed.settings.ai, provider: "openai", model: "gpt-5-mini", key: "gsk_test" } } } as never);
+    const groqOld = normalizePlannerData({ ...seed, settings: { ...seed.settings, ai: { ...seed.settings.ai, provider: "groq", model: "llama-3.3-70b-versatile", key: "gsk_test" } } } as never);
+    check(
+      "IA: clave de Groq con otro proveedor se corrige sola",
+      groqFixed.settings.ai.provider === "groq" && groqFixed.settings.ai.model === "openai/gpt-oss-120b" && groqOld.settings.ai.model === "openai/gpt-oss-120b",
+    );
   } catch (error) {
     check("Asistente se verifica sin excepciones", false, String(error));
   }

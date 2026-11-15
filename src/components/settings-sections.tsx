@@ -11,7 +11,7 @@ import {
   type ExactAlarmStatus,
   type ReminderPermission,
 } from "@/lib/reminders";
-import { PROVIDER_DEFAULTS, type AiProvider } from "@/lib/ai";
+import { PROVIDER_DEFAULTS, detectProvider, type AiProvider } from "@/lib/ai";
 import { listModels } from "@/lib/assistant";
 import { failureMessage, testRemoteConnection } from "@/lib/ai-remote";
 import { LOCALES, type Locale } from "@/lib/i18n";
@@ -366,12 +366,34 @@ export function AiSection() {
                 className="field"
                 type="password"
                 value={key}
-                onChange={(event) => setKey(event.target.value)}
+                onChange={(event) => setKey(event.target.value.replace(/\s+/g, ""))}
                 onBlur={() => patch({ key })}
                 autoComplete="off"
                 aria-label={t("ai.key")}
               />
               <p className="hint mt-1">{t("ai.keyHint")}</p>
+              {(() => {
+                const guess = detectProvider(key);
+                if (!guess || guess === ai.provider || ai.provider === "custom") return null;
+                return (
+                  <div className="card-soft mt-2 space-y-2">
+                    <p className="hint">
+                      Esta clave parece de {PROVIDER_DEFAULTS[guess].label[locale]}, pero está elegido{" "}
+                      {PROVIDER_DEFAULTS[ai.provider].label[locale]}.
+                    </p>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        patch({ provider: guess, model: PROVIDER_DEFAULTS[guess].model, key });
+                        setModels(null);
+                      }}
+                    >
+                      Cambiar a {PROVIDER_DEFAULTS[guess].label[locale]}
+                    </Button>
+                  </div>
+                );
+              })()}
               {PROVIDER_DEFAULTS[ai.provider].keyUrl ? (
                 <a href={PROVIDER_DEFAULTS[ai.provider].keyUrl} target="_blank" rel="noreferrer" className="hint underline">
                   Conseguir una clave de {PROVIDER_DEFAULTS[ai.provider].label[locale]}

@@ -6,7 +6,7 @@ import { getAssistService, registerAssistService, type TaskCandidate, type ToneR
 import { buildLocalSteps, type StepSource } from "@/lib/templates";
 import type { StepDetail } from "@/lib/model";
 
-export type AiProvider = "anthropic" | "google" | "openai" | "openrouter" | "custom";
+export type AiProvider = "anthropic" | "google" | "openai" | "groq" | "openrouter" | "custom";
 
 export type AiFeature = "breakdown" | "compile" | "estimate" | "tone" | "assistant";
 
@@ -59,6 +59,12 @@ export const PROVIDER_DEFAULTS: Record<
     model: "claude-haiku-4-5",
     keyUrl: "https://console.anthropic.com/settings/keys",
   },
+  groq: {
+    label: { es: "Groq", en: "Groq" },
+    // Groq retiró Llama 3.x de los planes gratuitos en agosto de 2026; gpt-oss sigue disponible.
+    model: "openai/gpt-oss-120b",
+    keyUrl: "https://console.groq.com/keys",
+  },
   openrouter: {
     label: { es: "OpenRouter", en: "OpenRouter" },
     model: "openrouter/auto",
@@ -71,9 +77,24 @@ export const PROVIDER_DEFAULTS: Record<
   },
 };
 
+/**
+ * Adivina el proveedor por el principio de la clave. Sirve para avisar
+ * cuando se pega, por ejemplo, una clave de Groq con «OpenAI» elegido.
+ */
+export function detectProvider(key: string): AiProvider | null {
+  const value = key.trim();
+  if (value.startsWith("gsk_")) return "groq";
+  if (value.startsWith("sk-ant-")) return "anthropic";
+  if (value.startsWith("sk-or-")) return "openrouter";
+  if (value.startsWith("AIza")) return "google";
+  if (value.startsWith("sk-")) return "openai";
+  return null;
+}
+
 /** Dirección base de los proveedores con formato de OpenAI. */
 export function openAiBaseUrl(config: { provider: AiProvider; baseUrl: string }): string {
   if (config.provider === "openai") return "https://api.openai.com/v1";
+  if (config.provider === "groq") return "https://api.groq.com/openai/v1";
   if (config.provider === "openrouter") return "https://openrouter.ai/api/v1";
   return (config.baseUrl || "").replace(/\/$/, "");
 }
@@ -162,7 +183,7 @@ function endpointFor(config: AiConfig): {
       };
     default:
       return {
-        url: `${config.baseUrl.replace(/\/$/, "")}/chat/completions`,
+        url: `${openAiBaseUrl(config)}/chat/completions`,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.key}` },
         body: {
           model: config.model || PROVIDER_DEFAULTS.custom.model,

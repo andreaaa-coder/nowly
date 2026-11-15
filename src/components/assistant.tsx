@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePlanner } from "@/components/planner-provider";
 import { Button, Icon } from "@/components/ui";
-import { PROVIDER_DEFAULTS, type AiProvider } from "@/lib/ai";
+import { PROVIDER_DEFAULTS, detectProvider, type AiProvider } from "@/lib/ai";
 import {
   FAILURE_TEXT,
   askAssistant,
@@ -413,13 +413,24 @@ function SetupCard() {
   const [key, setKey] = useState(settings.ai.key);
   const [state, setState] = useState<"idle" | "testing" | "error">("idle");
   const [message, setMessage] = useState("");
+  const [detected, setDetected] = useState(false);
   const info = PROVIDER_DEFAULTS[provider];
+
+  /** Al pegar la clave, si se reconoce de qué proveedor es, se elige solo. */
+  function changeKey(value: string) {
+    setKey(value);
+    const guess = detectProvider(value);
+    if (guess && guess !== "custom" && guess !== provider) {
+      setProvider(guess);
+      setDetected(true);
+    }
+  }
 
   async function connect() {
     setState("testing");
     setMessage("");
     try {
-      const models = await listModels({ provider, key: key.trim(), baseUrl: "" });
+      const models = await listModels({ provider, key: key.replace(/\s+/g, ""), baseUrl: "" });
       const fallback = info.model;
       const model = models.length && !models.includes(fallback) ? pickModel(provider, models) ?? fallback : fallback;
       updateSettings({
@@ -427,14 +438,21 @@ function SetupCard() {
           ...settings.ai,
           enabled: true,
           provider,
-          key: key.trim(),
+          key: key.replace(/\s+/g, ""),
           model,
           features: { ...settings.ai.features, assistant: true },
         },
       });
     } catch (error) {
       setState("error");
-      setMessage(error instanceof Error && error.message === "invalidKey" ? FAILURE_TEXT.invalidKey : FAILURE_TEXT.network);
+      const guess = detectProvider(key);
+      setMessage(
+        error instanceof Error && error.message === "invalidKey"
+          ? guess && guess !== provider
+            ? `Esta clave parece de ${PROVIDER_DEFAULTS[guess].label.es}, pero está elegido ${info.label.es}. Elige ${PROVIDER_DEFAULTS[guess].label.es} arriba.`
+            : `${info.label.es} no acepta esta clave. Comprueba que la has copiado entera, sin espacios, y que no la has borrado en su página.`
+          : FAILURE_TEXT.network,
+      );
     }
   }
 
@@ -451,14 +469,25 @@ function SetupCard() {
       <div>
         <p className="label">Proveedor</p>
         <div className="flex flex-wrap gap-2">
-          {(["google", "openai", "anthropic", "openrouter"] as AiProvider[]).map((item) => (
-            <Button key={item} size="sm" variant={provider === item ? "primary" : "ghost"} onClick={() => setProvider(item)}>
+          {(["google", "groq", "openai", "anthropic", "openrouter"] as AiProvider[]).map((item) => (
+            <Button
+              key={item}
+              size="sm"
+              variant={provider === item ? "primary" : "ghost"}
+              onClick={() => {
+                setProvider(item);
+                setDetected(false);
+              }}
+            >
               {PROVIDER_DEFAULTS[item].label.es}
             </Button>
           ))}
         </div>
+        {detected ? <p className="hint mt-1">He reconocido la clave: es de {info.label.es}.</p> : null}
         {provider === "google" ? (
           <p className="hint mt-1">Recomendado para empezar: tiene un nivel gratuito con una cuenta de Google.</p>
+        ) : provider === "groq" ? (
+          <p className="hint mt-1">Tiene un nivel gratuito y responde muy rápido. Las claves de Groq empiezan por «gsk_».</p>
         ) : (
           <p className="hint mt-1">Este proveedor cobra por uso (normalmente céntimos al mes con un uso personal).</p>
         )}
@@ -486,7 +515,7 @@ function SetupCard() {
           type="password"
           autoComplete="off"
           value={key}
-          onChange={(event) => setKey(event.target.value)}
+          onChange={(event) => changeKey(event.target.value)}
           placeholder="Pega aquí la clave"
         />
       </div>
@@ -512,6 +541,7 @@ function pickModel(provider: AiProvider, models: string[]): string | undefined {
     google: [/^gemini-flash-latest$/, /^gemini-[\d.]+-flash$/, /flash/],
     openai: [/^gpt-[\d.]+-mini$/, /mini/],
     anthropic: [/haiku/, /sonnet/],
+    groq: [/^openai\/gpt-oss-120b$/, /^openai\/gpt-oss-20b$/, /gpt-oss/],
     openrouter: [/^openrouter\/auto$/],
     custom: [],
   };

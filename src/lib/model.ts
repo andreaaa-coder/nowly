@@ -263,7 +263,7 @@ export type Settings = {
   resourcesEnabled: boolean;
   ai: {
     enabled: boolean;
-    provider: "anthropic" | "google" | "openai" | "openrouter" | "custom";
+    provider: "anthropic" | "google" | "openai" | "groq" | "openrouter" | "custom";
     model: string;
     baseUrl: string;
     key: string;
@@ -706,6 +706,18 @@ export function normalizePlannerData(
   // Modelos retirados por los proveedores: se cambian por el actual.
   if (/^(claude-3|claude-2)/.test(merged.ai.model) && merged.ai.provider === "anthropic") merged.ai.model = "claude-haiku-4-5";
   if (/^gemini-(1\.|2\.0)/.test(merged.ai.model) && merged.ai.provider === "google") merged.ai.model = "gemini-flash-latest";
+  // Clave de Groq guardada con otro proveedor (antes Groq no estaba en la lista): se corrige sola.
+  if (typeof merged.ai.key !== "string") merged.ai.key = "";
+  if (merged.ai.key.trim().startsWith("gsk_") && merged.ai.provider !== "groq") {
+    const keepModel = /groq\.com/.test(merged.ai.baseUrl ?? "") && merged.ai.model.trim();
+    merged.ai.provider = "groq";
+    if (!keepModel) merged.ai.model = "openai/gpt-oss-120b";
+    merged.ai.baseUrl = "";
+  }
+  // Groq retiró estos modelos de los planes gratuitos en 2026.
+  if (merged.ai.provider === "groq" && /^(llama-3\.|meta-llama\/llama-4|qwen\/qwen3-32b|mixtral|gemma)/.test(merged.ai.model)) {
+    merged.ai.model = "openai/gpt-oss-120b";
+  }
   // Migración: versiones anteriores guardaban un interruptor booleano.
   const legacy = raw as (Partial<Settings> & { reducedMotion?: boolean }) | undefined;
   if (typeof legacy?.reducedMotion === "boolean" && raw && !("motion" in raw)) {

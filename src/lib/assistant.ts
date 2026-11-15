@@ -760,7 +760,9 @@ function requestFor(config: AiConfig, system: string, turns: Turn[]): { url: str
       body: JSON.stringify({
         model,
         messages: [{ role: "system", content: system }, ...turns.map((turn) => ({ role: turn.role, content: turn.text }))],
-        ...(config.provider === "openai" ? { response_format: { type: "json_object" } } : {}),
+        ...(config.provider === "openai" || config.provider === "groq" ? { response_format: { type: "json_object" } } : {}),
+        // Los modelos gpt-oss de Groq razonan antes de responder: con «low» van rápidos y gastan menos cuota.
+        ...(config.provider === "groq" && /gpt-oss/.test(model) ? { reasoning_effort: "low" } : {}),
       }),
     },
   };
@@ -798,8 +800,10 @@ async function send(config: AiConfig, system: string, turns: Turn[]): Promise<st
   if (response.status === 404) throw new Error("model");
   if (!response.ok) {
     const body = await response.text().catch(() => "");
-    if (/model/i.test(body) && /(not found|does not exist|invalid|unknown|not supported)/i.test(body)) throw new Error("model");
+    if (/model/i.test(body) && /(not found|does not exist|decommissioned|invalid|unknown|not supported|access)/i.test(body)) throw new Error("model");
     if (response.status === 400 && /api.?key/i.test(body)) throw new Error("invalidKey");
+    // Groq devuelve 400 «json_validate_failed» si el modelo se sale del JSON: se reintenta.
+    if (/json_validate_failed/i.test(body)) throw new Error("badResponse");
     throw new Error(response.status >= 500 ? "network" : "badResponse");
   }
   const text = extractText(config.provider, await response.json().catch(() => null));
@@ -884,6 +888,7 @@ export async function listModels(config: Pick<AiConfig, "provider" | "key" | "ba
       .filter((id) => /gemini/i.test(id) && !/(embedding|image|tts|audio|live|vision)/i.test(id));
   } else {
     ids = ((payload.data ?? []) as Array<{ id?: string }>).map((model) => model.id ?? "").filter(Boolean);
+    if (config.provider === "groq") ids = ids.filter((id) => !/(whisper|tts|orpheus|guard|safeguard|playai|distil)/i.test(id));
     if (config.provider === "openai") ids = ids.filter((id) => /^(gpt|o\d|chatgpt)/i.test(id) && !/(audio|realtime|image|tts|transcribe|search|embedding)/i.test(id));
   }
   return [...new Set(ids)].sort();

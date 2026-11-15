@@ -33,7 +33,16 @@ export type RemoteConfig = {
 
 export type RemoteUsage = { date: string; count: number };
 
-export type RemoteFailure = "invalidKey" | "rate" | "network" | "blocked" | "badResponse" | "timeout" | "limitReached" | "disabled";
+export type RemoteFailure =
+  | "invalidKey"
+  | "rate"
+  | "network"
+  | "blocked"
+  | "badResponse"
+  | "timeout"
+  | "limitReached"
+  | "disabled"
+  | "model";
 
 const TIMEOUT_MS = 30000;
 const MAX_RETRIES = 2;
@@ -68,6 +77,10 @@ const MESSAGES: Record<RemoteFailure, { es: string; en: string }> = {
   limitReached: {
     es: "Has llegado al límite diario que marcaste. Se han usado las plantillas locales.",
     en: "You reached the daily limit you set. Local templates were used.",
+  },
+  model: {
+    es: "El proveedor no reconoce ese modelo. Pulsa «Ver modelos» y elige otro. Se han usado las plantillas locales.",
+    en: "The provider does not recognise that model. Tap “See models” and pick another. Local templates were used.",
   },
   disabled: {
     es: "La conexión de IA está desactivada. Se han usado las plantillas locales.",
@@ -138,6 +151,7 @@ function endpointFor(config: RemoteConfig): Endpoint {
           model: config.model || PROVIDER_DEFAULTS[config.provider].model,
           // Los modelos recientes de OpenAI solo aceptan la temperatura por defecto.
           ...(config.provider === "openai" ? {} : { temperature: 0.2 }),
+          ...(config.provider === "groq" && /gpt-oss/.test(config.model) ? { reasoning_effort: "low" } : {}),
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: "" },
@@ -204,7 +218,15 @@ async function requestOnce(config: RemoteConfig, prompt: string): Promise<unknow
     });
     if (response.status === 401 || response.status === 403) throw new Error("invalidKey");
     if (response.status === 429) throw new Error("rate");
-    if (!response.ok) throw new Error("badResponse");
+    if (response.status === 404) throw new Error("model");
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      if (/model/i.test(detail) && /(not found|does not exist|decommissioned|invalid|unknown|not supported|access)/i.test(detail)) {
+        throw new Error("model");
+      }
+      if (response.status === 400 && /api.?key/i.test(detail)) throw new Error("invalidKey");
+      throw new Error(response.status >= 500 ? "network" : "badResponse");
+    }
     const text = await response.text();
     return parseJsonLoose(extractText(config.provider, JSON.parse(text) as unknown));
   } catch (error) {
@@ -212,7 +234,7 @@ async function requestOnce(config: RemoteConfig, prompt: string): Promise<unknow
     if (error instanceof TypeError) throw new Error("blocked");
     if (
       error instanceof Error &&
-      ["invalidKey", "rate", "badResponse", "timeout"].includes(error.message)
+      ["invalidKey", "rate", "badResponse", "timeout", "model", "network"].includes(error.message)
     ) {
       throw error;
     }
@@ -231,11 +253,11 @@ async function requestWithRetries(config: RemoteConfig, prompt: string): Promise
     } catch (error) {
       last =
         error instanceof Error &&
-        ["invalidKey", "rate", "blocked", "badResponse", "timeout"].includes(error.message)
+        ["invalidKey", "rate", "blocked", "badResponse", "timeout", "model"].includes(error.message)
           ? (error.message as RemoteFailure)
           : "network";
       // No reintentar cuando el problema no se resuelve esperando.
-      if (["invalidKey", "blocked", "timeout"].includes(last)) break;
+      if (["invalidKey", "blocked", "timeout", "model"].includes(last)) break;
     }
   }
   throw new Error(last);
@@ -294,7 +316,7 @@ export function createRemoteAIService(hooks: RemoteHooks): AIService {
         return result;
       } catch (error) {
         const failure =
-          error instanceof Error && ["invalidKey", "rate", "blocked", "badResponse", "timeout"].includes(error.message)
+          error instanceof Error && ["invalidKey", "rate", "blocked", "badResponse", "timeout", "model"].includes(error.message)
             ? (error.message as RemoteFailure)
             : "network";
         const fallback = await local.breakSteps({ title, doneWhen, detail });
@@ -322,7 +344,7 @@ export function createRemoteAIService(hooks: RemoteHooks): AIService {
         };
       } catch (error) {
         const failure =
-          error instanceof Error && ["invalidKey", "rate", "blocked", "badResponse", "timeout"].includes(error.message)
+          error instanceof Error && ["invalidKey", "rate", "blocked", "badResponse", "timeout", "model"].includes(error.message)
             ? (error.message as RemoteFailure)
             : "network";
         const fallback = await local.compileBrainDump(texts);
@@ -350,7 +372,7 @@ export function createRemoteAIService(hooks: RemoteHooks): AIService {
         };
       } catch (error) {
         const failure =
-          error instanceof Error && ["invalidKey", "rate", "blocked", "badResponse", "timeout"].includes(error.message)
+          error instanceof Error && ["invalidKey", "rate", "blocked", "badResponse", "timeout", "model"].includes(error.message)
             ? (error.message as RemoteFailure)
             : "network";
         const fallback = await local.estimateTime(title);
@@ -406,7 +428,7 @@ export async function testRemoteConnection(
     return { ok: true };
   } catch (error) {
     const failure =
-      error instanceof Error && ["invalidKey", "rate", "blocked", "badResponse", "timeout"].includes(error.message)
+      error instanceof Error && ["invalidKey", "rate", "blocked", "badResponse", "timeout", "model"].includes(error.message)
         ? (error.message as RemoteFailure)
         : "network";
     return { ok: false, failure };
