@@ -11,7 +11,8 @@ import {
   type ReactNode,
 } from "react";
 import { celebrate, daypart } from "@/lib/motion";
-import { getReminderService, onReminderCue, syncReminders } from "@/lib/reminders";
+import { getReminderService, inQuietHours, onReminderCue, syncReminders } from "@/lib/reminders";
+import { activeRunToday, activeSteps, buildRoutineReminders, isScheduledOn, supportFor, totalMinutes } from "@/lib/routine-support";
 import { saveTextFile } from "@/lib/save-file";
 import { buildLocalSteps, getTemplates, parseTemplates, setUserTemplates, splitStepIntoSmaller } from "@/lib/templates";
 import { getAIService, localAIService, registerAIService } from "@/lib/ai-service";
@@ -38,6 +39,7 @@ import {
   type PlannerData,
   type Preset,
   type Routine,
+  type RoutineRun,
   type RoutineStep,
   type Settings,
   type Step,
@@ -112,7 +114,14 @@ type PlannerContext = {
   completeBlock: (id: string) => void;
   finishDay: () => void;
   startBlock: (id: string) => void;
-  addRoutine: (input: { name: string; icon: string; color: string; steps: Array<{ text: string; durationMin: number }> }) => void;
+  addRoutine: (input: {
+    name: string;
+    icon: string;
+    color: string;
+    steps: Array<{ text: string; durationMin: number; optional?: boolean; note?: string }>;
+    schedule?: Routine["schedule"];
+    support?: Routine["support"];
+  }) => string | undefined;
   updateRoutine: (id: string, patch: Partial<Omit<Routine, "steps">>) => void;
   deleteRoutine: (id: string) => void;
   addRoutineStep: (routineId: string, text: string, durationMin: number) => void;
@@ -134,7 +143,12 @@ type PlannerContext = {
     locale: "es" | "en";
     stepSource: { source: string; templateTitle?: string } | null;
   splitStep: (taskId: string, stepId: string) => void;
-  startRoutineAt: (routineId: string, startTime: string) => void;
+  startRoutineAt: (routineId: string, startTime: string) => string | undefined;
+  /** Empieza (o retoma) una rutina en modo guiado. Devuelve el id del progreso. */
+  startRun: (routineId: string, options?: { blockId?: string; minimal?: boolean }) => string | undefined;
+  updateRun: (runId: string, patch: Partial<RoutineRun>) => void;
+  finishRun: (runId: string) => void;
+  abandonRun: (runId: string) => void;
   undoStack: Array<{ id: string; label: string; createdAt: string }>;
   undoChange: (id: string) => void;
     reminderCount: number;
@@ -192,6 +206,13 @@ function retimeBlocks(list: Block[], startMinutes: number): Block[] {
     cursor += duration;
     return next;
   });
+}
+
+/** Fecha AAAA-MM-DD de hace `days` días. */
+function dateDaysAgo(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  return todayKey(date);
 }
 
 export function PlannerProvider({ children }: { children: ReactNode }) {
@@ -328,6 +349,24 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         .join(";"),
     [data.blocks, reminderDate],
   );
+  // Lo que afecta a los avisos de rutinas: horarios, apoyos, pasos y el modo guiado en curso.
+  const routineSignature = useMemo(
+    () =>
+      JSON.stringify([
+        data.settings.preset,
+        data.routines.map((routine) => [
+          routine.id,
+          routine.name,
+          routine.schedule ?? null,
+          routine.support ? [routine.support.preWarnMin, routine.support.startNudge, routine.support.stepCues, routine.support.tinyStart] : null,
+          routine.steps.map((step) => [step.text, step.durationMin, step.order, step.optional ? 1 : 0]),
+        ]),
+        data.runs
+          .filter((run) => !run.finishedAt && run.date === reminderDate)
+          .map((run) => [run.id, run.stepIndex, run.stepStartedAt, run.pausedAt, run.pausedMs, run.minimal]),
+      ]),
+    [data.settings.preset, data.routines, data.runs, reminderDate],
+  );
   useEffect(() => {
     if (!ready) return;
     let cancelled = false;
@@ -341,6 +380,18 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
           });
         return;
       }
+      const current = dataRef.current;
+      const routineReminders = buildRoutineReminders({
+        routines: current.routines,
+        blocks: current.blocks,
+        runs: current.runs,
+        preset: current.settings.preset,
+      }).filter((item) => {
+        // Las horas tranquilas también valen para las rutinas (salvo el modo guiado en curso).
+        if (item.id.startsWith("run-") || !settings.quietHoursEnabled) return true;
+        const at = new Date(item.fireAt);
+        return !inQuietHours(at.getHours() * 60 + at.getMinutes(), settings.quietFrom, settings.quietTo);
+      });
       void syncReminders(todayBlocks(dataRef.current, todayKey()), {
         warning10: settings.warning10,
         warning5: settings.warning5,
@@ -352,7 +403,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         quietFrom: settings.quietFrom,
         quietTo: settings.quietTo,
         labelFor: (block) => blockLabel(dataRef.current, block),
-      }).then((result) => {
+      }, routineReminders).then((result) => {
         if (cancelled) return;
         setReminderCount(result.notifications + result.inAppCues);
         setReminderEngine(result.engine);
@@ -365,6 +416,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   }, [
     ready,
     reminderSignature,
+    routineSignature,
     settings.warning10,
     settings.warning5,
     settings.warning2,
@@ -1096,8 +1148,15 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
   );
 
   const addRoutine = useCallback(
-    (input: { name: string; icon: string; color: string; steps: Array<{ text: string; durationMin: number }> }) => {
-      if (!input.name.trim()) return;
+    (input: {
+      name: string;
+      icon: string;
+      color: string;
+      steps: Array<{ text: string; durationMin: number; optional?: boolean; note?: string }>;
+      schedule?: Routine["schedule"];
+      support?: Routine["support"];
+    }) => {
+      if (!input.name.trim()) return undefined;
       const routine: Routine = {
         id: newId(),
         name: input.name.trim(),
@@ -1108,12 +1167,17 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
           .map((step, index) => ({
             id: newId(),
             text: step.text.trim(),
-            durationMin: Math.max(1, Math.round(step.durationMin)),
+            durationMin: Math.max(1, Math.round(step.durationMin || 1)),
             order: index,
+            ...(step.optional ? { optional: true } : {}),
+            ...(step.note?.trim() ? { note: step.note.trim() } : {}),
           })),
+        ...(input.schedule ? { schedule: input.schedule } : {}),
+        ...(input.support ? { support: input.support } : {}),
       };
       commit((current) => ({ ...current, routines: [...current.routines, routine] }));
       showToast("Rutina creada.", { tone: "calm" });
+      return routine.id;
     },
     [commit, showToast],
   );
@@ -1214,16 +1278,24 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     [commit],
   );
 
-  const startRoutineAt = useCallback(
-    (routineId: string, chosenStart?: string) => {
-      const current = dataRef.current;
-      const routine = current.routines.find((item) => item.id === routineId);
-      if (!routine) return;
-      const total = routine.steps.reduce((sum, step) => sum + step.durationMin, 0);
+  /**
+   * Crea la tarea y el bloque de una rutina para hoy (sin guardar).
+   * `chosenStart` puede ser "HH:MM", "now" o nada (primer hueco libre).
+   */
+  const buildRoutineBlock = useCallback(
+    (routine: Routine, current: PlannerData, chosenStart?: string, minimal = false) => {
+      const support = supportFor(routine, current.settings.preset);
+      const steps = activeSteps(routine, minimal);
+      const total = totalMinutes(steps, support.bufferMin);
       const taskId = newId();
-      const start = chosenStart
-        ? { start: chosenStart, startMinutes: hhmmToMinutes(chosenStart) }
-        : nextSlot(current.blocks);
+      const nowDate = new Date();
+      const nowMinutes = nowDate.getHours() * 60 + nowDate.getMinutes();
+      const start =
+        chosenStart === "now"
+          ? { start: minutesToHHMM(nowMinutes), startMinutes: nowMinutes }
+          : chosenStart
+            ? { start: chosenStart, startMinutes: hhmmToMinutes(chosenStart) }
+            : nextSlot(current.blocks);
       const task: Task = {
         id: taskId,
         title: `Rutina: ${routine.name}`,
@@ -1234,8 +1306,8 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         status: "today",
         priority: false,
         essential: false,
-        createdAt: new Date().toISOString(),
-        steps: routine.steps.map((step, index) => ({
+        createdAt: nowDate.toISOString(),
+        steps: steps.map((step, index) => ({
           id: newId(),
           text: step.text,
           estimateMin: step.durationMin,
@@ -1247,23 +1319,118 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
         id: newId(),
         date: todayKey(),
         startTime: start.start,
-        endTime: minutesToHHMM(start.startMinutes + task.estimateMin),
+        endTime: minutesToHHMM(Math.min(start.startMinutes + task.estimateMin, 24 * 60 - 1)),
         type: "routine",
         label: `Rutina: ${routine.name}`,
         taskId,
-        routineId,
+        routineId: routine.id,
         essential: false,
         done: false,
       };
+      return { task, block, start: start.start };
+    },
+    [nextSlot],
+  );
+
+  const startRoutineAt = useCallback(
+    (routineId: string, chosenStart?: string) => {
+      const current = dataRef.current;
+      const routine = current.routines.find((item) => item.id === routineId);
+      if (!routine) return undefined;
+      const { task, block, start } = buildRoutineBlock(routine, current, chosenStart);
       commit((state) => ({ ...state, tasks: [...state.tasks, task], blocks: [...state.blocks, block] }));
       logChange(
-        `Rutina «${routine.name}» añadida al día a las ${start.start}.`,
+        `Rutina «${routine.name}» añadida al día a las ${start}.`,
         "La has iniciado tú. Puedes moverla o quitarla cuando quieras.",
         block.id,
       );
       showToast("Rutina añadida al día de hoy.", { undoLabel: "Deshacer" });
+      return block.id;
     },
-    [commit, logChange, nextSlot, showToast],
+    [commit, logChange, buildRoutineBlock, showToast],
+  );
+
+  /* ---------------------- Rutinas en modo guiado ---------------------- */
+
+  const startRun = useCallback(
+    (routineId: string, options?: { blockId?: string; minimal?: boolean }) => {
+      const current = dataRef.current;
+      const routine = current.routines.find((item) => item.id === routineId);
+      if (!routine) return undefined;
+      const existing = activeRunToday(current.runs, routineId);
+      if (existing) return existing.id;
+      const today = todayKey();
+      // La rutina tiene que estar en Hoy: se usa su bloque o se crea uno que empieza ahora.
+      let blockId =
+        options?.blockId ??
+        current.blocks.find((block) => block.routineId === routineId && block.date === today && !block.done)?.id;
+      let extra: { task: Task; block: Block } | null = null;
+      if (!blockId) {
+        const built = buildRoutineBlock(routine, current, "now", options?.minimal);
+        extra = { task: built.task, block: built.block };
+        blockId = built.block.id;
+      }
+      const nowIso = new Date().toISOString();
+      const run: RoutineRun = {
+        id: newId(),
+        routineId,
+        blockId,
+        date: today,
+        startedAt: nowIso,
+        stepIndex: 0,
+        stepStartedAt: nowIso,
+        pausedAt: null,
+        pausedMs: 0,
+        done: [],
+        skipped: [],
+        minimal: Boolean(options?.minimal),
+        finishedAt: null,
+      };
+      commit((state) => ({
+        ...state,
+        tasks: extra ? [...state.tasks, extra.task] : state.tasks,
+        blocks: extra ? [...state.blocks, extra.block] : state.blocks,
+        // Solo se guardan los progresos de los últimos días.
+        runs: [run, ...state.runs.filter((item) => item.date >= dateDaysAgo(7))].slice(0, 40),
+      }));
+      const block = dataRef.current.blocks.find((item) => item.id === blockId);
+      if (block?.taskId) setTaskStatus(block.taskId, "doing");
+      playCue("start");
+      return run.id;
+    },
+    [commit, buildRoutineBlock, setTaskStatus, playCue],
+  );
+
+  const updateRun = useCallback(
+    (runId: string, patch: Partial<RoutineRun>) => {
+      commit((state) => ({
+        ...state,
+        runs: state.runs.map((run) => (run.id === runId ? { ...run, ...patch } : run)),
+      }));
+    },
+    [commit],
+  );
+
+  const finishRun = useCallback(
+    (runId: string) => {
+      const run = dataRef.current.runs.find((item) => item.id === runId);
+      if (!run || run.finishedAt) return;
+      updateRun(runId, { finishedAt: new Date().toISOString(), pausedAt: null });
+      if (run.blockId) {
+        const block = dataRef.current.blocks.find((item) => item.id === run.blockId);
+        if (block && !block.done) completeBlock(block.id);
+      }
+    },
+    [updateRun, completeBlock],
+  );
+
+  const abandonRun = useCallback(
+    (runId: string) => {
+      // Sin penalización: se quita el progreso y la rutina sigue en Hoy.
+      commit((state) => ({ ...state, runs: state.runs.filter((run) => run.id !== runId) }));
+      showToast("Rutina parada. Sigue en Hoy por si quieres retomarla.", { tone: "calm" });
+    },
+    [commit, showToast],
   );
 
   const startRoutine = useCallback(
@@ -1272,6 +1439,35 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     },
     [startRoutineAt],
   );
+
+  // Rutinas que se repiten: si la persona lo ha pedido, entran solas en Hoy a su hora.
+  // Una sola vez por día y rutina; si se quita el bloque, no vuelve a aparecer ese día.
+  const autoAddDay = todayKey(now);
+  useEffect(() => {
+    if (!ready) return;
+    const current = dataRef.current;
+    const pending = current.routines.filter(
+      (routine) =>
+        routine.schedule?.enabled &&
+        routine.schedule.autoAdd &&
+        isScheduledOn(routine, new Date()) &&
+        !current.routineAutoAdded.includes(`${autoAddDay}|${routine.id}`) &&
+        !current.blocks.some((block) => block.routineId === routine.id && block.date === autoAddDay),
+    );
+    if (!pending.length) return;
+    let state = current;
+    for (const routine of pending) {
+      const { task, block } = buildRoutineBlock(routine, state, routine.schedule!.time);
+      state = { ...state, tasks: [...state.tasks, task], blocks: [...state.blocks, block] };
+    }
+    const marks = pending.map((routine) => `${autoAddDay}|${routine.id}`);
+    commit((latest) => ({
+      ...latest,
+      tasks: [...latest.tasks, ...state.tasks.slice(current.tasks.length)],
+      blocks: [...latest.blocks, ...state.blocks.slice(current.blocks.length)],
+      routineAutoAdded: [...marks, ...latest.routineAutoAdded.filter((key) => key >= dateDaysAgo(14))].slice(0, 200),
+    }));
+  }, [ready, autoAddDay, data.routines, buildRoutineBlock, commit]);
 
   /** Una sola cosa que ha ido bien, guardada en la revisión del día. */
   const saveGoodThing = useCallback(
@@ -1366,6 +1562,8 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       reviews: [],
       changeLog: [],
       aiUsage: { date: todayKey(), count: 0 },
+      runs: [],
+      routineAutoAdded: [],
     };
     commit(() => empty);
     showToast("Todos los datos borrados.", { undoLabel: "Deshacer" });
@@ -1442,6 +1640,10 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     stepSource,
     splitStep,
     startRoutineAt,
+    startRun,
+    updateRun,
+    finishRun,
+    abandonRun,
     undoStack,
     undoChange,
     reminderCount,

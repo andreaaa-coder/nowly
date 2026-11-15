@@ -187,8 +187,8 @@ export function RemindersSection() {
               <li className="hint">· {t("reminders.check1")}</li>
               <li className="hint">· {t("reminders.check2")}</li>
               <li className="hint">· {t("reminders.samsung")}</li>
+              <li className="hint">· {t("reminders.motorola")}</li>
               <li className="hint">· {t("reminders.xiaomi")}</li>
-              <li className="hint">· {t("reminders.oneplus")}</li>
               <li className="hint">· {t("reminders.pixel")}</li>
             </ul>
             <Button variant="ghost" onClick={() => open("battery")} icon="energia">

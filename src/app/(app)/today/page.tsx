@@ -228,14 +228,18 @@ export default function TodayPage() {
           label="Mostrar tiempo libre y descansos"
           description="Los huecos forman parte del plan."
         />
-        <Link href="/review" className="btn btn-ghost btn-sm">
-          <Icon name="lista" size={16} />
-          {t("today.review")}
-        </Link>
-        <Link href="/history" className="btn btn-ghost btn-sm">
-          <Icon name="rutina" size={16} />
-          {t("today.history")}
-        </Link>
+        {settings.show.review ? (
+          <Link href="/review" className="btn btn-ghost btn-sm">
+            <Icon name="lista" size={16} />
+            {t("today.review")}
+          </Link>
+        ) : null}
+        {settings.show.history ? (
+          <Link href="/history" className="btn btn-ghost btn-sm">
+            <Icon name="rutina" size={16} />
+            {t("today.history")}
+          </Link>
+        ) : null}
       </Card>
 
       <Sheet open={Boolean(selected)} onClose={() => setOptionsId(null)} title="Opciones del bloque">

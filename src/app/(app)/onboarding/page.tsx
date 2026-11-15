@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { usePlanner } from "@/components/planner-provider";
-import { Button, Card, Field, Icon, Illustration, OptionGroup, ScreenTitle, Skeleton } from "@/components/ui";
+import { Button, Card, Field, Icon, Illustration, OptionGroup, ScreenTitle, Skeleton, Toggle } from "@/components/ui";
+import { FEATURES } from "@/lib/features";
 import { LOCALES, type Locale } from "@/lib/i18n";
 import type { MotionLevel } from "@/lib/model";
 
@@ -144,6 +145,23 @@ export default function OnboardingPage() {
 
       {step === 2 ? (
         <div className="space-y-4">
+          <Card className="space-y-1">
+            <p className="title" style={{ color: "var(--text)" }}>
+              Qué verás en la app
+            </p>
+            <p className="hint">
+              Ya viene preparado según tu perfil. Quita lo que no te sirva; lo puedes recuperar en Ajustes.
+            </p>
+            {FEATURES.map((feature) => (
+              <Toggle
+                key={feature.key}
+                checked={settings.show[feature.key]}
+                onChange={(value) => updateSettings({ show: { ...settings.show, [feature.key]: value } })}
+                label={feature.label}
+                description={feature.description}
+              />
+            ))}
+          </Card>
           <Card className="space-y-3">
             <OptionGroup
               label="Paleta"

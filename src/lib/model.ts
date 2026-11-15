@@ -75,6 +75,53 @@ export type RoutineStep = {
   text: string;
   durationMin: number;
   order: number;
+  /** Se puede saltar en la versión mínima de la rutina. */
+  optional?: boolean;
+  /** Nota corta: cómo hacerlo o detalle sensorial ("agua templada", "ropa sin etiquetas"). */
+  note?: string;
+};
+
+/** Repetición automática. Cada persona decide si la usa. */
+export type RoutineSchedule = {
+  enabled: boolean;
+  /** 0 = domingo … 6 = sábado (como Date.getDay()). */
+  days: number[];
+  /** Hora de inicio HH:MM. */
+  time: string;
+  /** Añadirla sola a Hoy los días que toca. */
+  autoAdd: boolean;
+};
+
+/** Apoyos de una rutina. Si faltan, se usan los recomendados del perfil. */
+export type RoutineSupport = {
+  /** Minutos de aviso antes de empezar (0 = sin aviso). Transiciones anticipadas. */
+  preWarnMin: number;
+  /** Notificación a la hora de empezar. */
+  startNudge: boolean;
+  /** Presentar solo el primer paso como "2 minutos y ya veremos". */
+  tinyStart: boolean;
+  /** Mostrar la secuencia completa antes de empezar ("primero…, luego…"). */
+  showSequence: boolean;
+  /** Aviso al terminar el tiempo de cada paso (si te distraes, te recoge). */
+  stepCues: boolean;
+  /** "Después: …" siempre visible. */
+  showNext: boolean;
+  /** Cómo se ve el tiempo de cada paso. */
+  stepTimer: "countdown" | "elapsed" | "calm" | "none";
+  /** Avisar con calma si vas por detrás del plan. */
+  timeCheck: boolean;
+  /** Minutos de margen entre pasos. */
+  bufferMin: number;
+  /** Qué hacer si algo se tuerce. */
+  planB: string;
+  /** Ofrecer la versión mínima (sin pasos opcionales) en días de energía baja o carga sensorial alta. */
+  offerMinimal: boolean;
+  /** Algo agradable al terminar. */
+  reward: string;
+  /** Pequeña celebración al terminar. */
+  celebrate: boolean;
+  /** Frase de ánimo distinta cada día (novedad). Si está apagado, siempre la misma. */
+  variety: boolean;
 };
 
 export type Routine = {
@@ -83,6 +130,40 @@ export type Routine = {
   icon: string;
   color: string;
   steps: RoutineStep[];
+  schedule?: RoutineSchedule;
+  /** Apoyos personalizados. Si no existe, se aplican los recomendados del perfil. */
+  support?: RoutineSupport;
+};
+
+/** Progreso del modo guiado. Se guarda: si cierras la app, sigues donde ibas. */
+export type RoutineRun = {
+  id: string;
+  routineId: string;
+  blockId?: string;
+  date: string;
+  startedAt: string;
+  /** Índice del paso actual dentro de la lista de pasos activos. */
+  stepIndex: number;
+  stepStartedAt: string;
+  /** Pausa: momento en que se pausó (ISO) o null. */
+  pausedAt: string | null;
+  /** Milisegundos pausados en el paso actual. */
+  pausedMs: number;
+  done: string[];
+  skipped: string[];
+  minimal: boolean;
+  finishedAt: string | null;
+};
+
+/** Partes de la app que se muestran. Los perfiles las rellenan; se pueden cambiar una a una. */
+export type FeatureVisibility = {
+  capture: boolean;
+  checkin: boolean;
+  review: boolean;
+  focus: boolean;
+  history: boolean;
+  library: boolean;
+  lowDemand: boolean;
 };
 
 export type Block = {
@@ -130,6 +211,10 @@ export type ChangeLog = {
 export type Settings = {
   profileName: string;
   preset: Preset;
+  /** Qué partes de la app se ven. */
+  show: FeatureVisibility;
+  /** Ajustes: solo los de mi perfil o todos. */
+  settingsView: "profile" | "all";
   theme: Theme;
   font: "system" | "hyperlegible";
   textScale: "base" | "large" | "xlarge";
@@ -216,14 +301,30 @@ export type PlannerData = {
   progress: ProgressEntry[];
   changeLog: ChangeLog[];
   aiUsage: { date: string; count: number };
+  /** Rutinas en modo guiado (en curso o terminadas hoy). */
+  runs: RoutineRun[];
+  /** Rutinas repetidas que ya se añadieron solas: "AAAA-MM-DD|routineId". */
+  routineAutoAdded: string[];
 };
 
 export const STORAGE_KEY = "nowly.es.v1";
 export const MAX_PRIORITIES = 3;
 
+export const SHOW_ALL: FeatureVisibility = {
+  capture: true,
+  checkin: true,
+  review: true,
+  focus: true,
+  history: true,
+  library: true,
+  lowDemand: true,
+};
+
 export const defaultSettings: Settings = {
   profileName: "",
   preset: "both",
+  show: { ...SHOW_ALL },
+  settingsView: "profile",
   theme: "light",
   font: "system",
   textScale: "base",
@@ -285,6 +386,8 @@ export const defaultSettings: Settings = {
 export const presetSettings: Record<Exclude<Preset, "custom">, Partial<Settings>> = {
   autism: {
     preset: "autism",
+    // Menos cosas a la vista: lo que ayuda a anticipar y regular, sin temporizador ni historial.
+    show: { capture: true, checkin: true, review: true, focus: false, history: false, library: true, lowDemand: true },
     theme: "light",
     motion: "off",
     ambient: false,
@@ -304,6 +407,8 @@ export const presetSettings: Record<Exclude<Preset, "custom">, Partial<Settings>
   },
   adhd: {
     preset: "adhd",
+    // Captura rápida y temporizador a mano; menos pantallas de reflexión.
+    show: { capture: true, checkin: false, review: false, focus: true, history: true, library: true, lowDemand: true },
     theme: "light",
     motion: "vivo",
     ambient: false,
@@ -322,6 +427,7 @@ export const presetSettings: Record<Exclude<Preset, "custom">, Partial<Settings>
   },
   both: {
     preset: "both",
+    show: { ...SHOW_ALL },
     theme: "light",
     motion: "subtle",
     ambient: false,
@@ -482,8 +588,8 @@ export function createSeedData(): PlannerData {
       color: "sage",
       steps: [
         { id: newId(), text: "Beber agua y tomar la medicación", durationMin: 3, order: 0 },
-        { id: newId(), text: "Ducharse", durationMin: 10, order: 1 },
-        { id: newId(), text: "Vestirse con la ropa preparada", durationMin: 6, order: 2 },
+        { id: newId(), text: "Ducharse", durationMin: 10, order: 1, optional: true, note: "Si hoy cuesta mucho, la versión mínima la salta." },
+        { id: newId(), text: "Vestirse con la ropa preparada", durationMin: 6, order: 2, note: "La ropa está en la silla desde anoche." },
         { id: newId(), text: "Desayunar sin pantallas", durationMin: 12, order: 3 },
         { id: newId(), text: "Dejar la bolsa junto a la puerta", durationMin: 2, order: 4 },
       ],
@@ -507,9 +613,9 @@ export function createSeedData(): PlannerData {
       color: "lilac",
       steps: [
         { id: newId(), text: "Bajar la luz principal", durationMin: 2, order: 0 },
-        { id: newId(), text: "Cerrar la cocina", durationMin: 6, order: 1 },
+        { id: newId(), text: "Cerrar la cocina", durationMin: 6, order: 1, optional: true },
         { id: newId(), text: "Escribir el primer paso de mañana", durationMin: 3, order: 2 },
-        { id: newId(), text: "Preparar la ropa de mañana", durationMin: 5, order: 3 },
+        { id: newId(), text: "Preparar la ropa de mañana", durationMin: 5, order: 3, optional: true },
         { id: newId(), text: "Tumbarse sin obligación de dormir", durationMin: 5, order: 4 },
       ],
     },
@@ -558,6 +664,8 @@ export function createSeedData(): PlannerData {
     progress: [],
     reviews: [],
     aiUsage: { date: todayKey(), count: 0 },
+    runs: [],
+    routineAutoAdded: [],
     changeLog: [],
   };
 }
@@ -580,6 +688,8 @@ export function normalizePlannerData(
   if (!Array.isArray(data.blocks) || !Array.isArray(data.tasks)) return createSeedData();
   const raw = data.settings as Partial<Settings> | undefined;
   const merged: Settings = { ...seed.settings, ...(raw ?? {}) };
+  merged.show = { ...SHOW_ALL, ...(raw?.show ?? {}) };
+  if (merged.settingsView !== "all") merged.settingsView = "profile";
   // Migración: versiones anteriores guardaban un interruptor booleano.
   const legacy = raw as (Partial<Settings> & { reducedMotion?: boolean }) | undefined;
   if (typeof legacy?.reducedMotion === "boolean" && raw && !("motion" in raw)) {
@@ -611,6 +721,8 @@ export function normalizePlannerData(
       data.aiUsage && Number.isFinite(data.aiUsage.count)
         ? data.aiUsage
         : { date: todayKey(), count: 0 },
+    runs: Array.isArray(data.runs) ? data.runs : [],
+    routineAutoAdded: Array.isArray(data.routineAutoAdded) ? data.routineAutoAdded : [],
   };
 }
 

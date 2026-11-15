@@ -4,6 +4,18 @@ import { translate, LOCALES } from "@/lib/i18n";
 import { applyBackgroundSpacing, buildReminders, getReminderService, toNativeId } from "@/lib/reminders";
 import { createSeedData, hhmmToMinutes, minutesToHHMM, durationText, secondsText, todayKey, parseImportedData, ALL_THEMES, type Theme } from "@/lib/model";
 import { PALETTES, PALETTE_GROUPS } from "@/lib/palettes";
+import { normalizePlannerData, presetSettings } from "@/lib/model";
+import {
+  SUPPORT_DEFAULTS,
+  activeSteps,
+  behindMinutes,
+  buildRoutineReminders,
+  isRelevant,
+  isScheduledOn,
+  scheduleText,
+  supportFor,
+  totalMinutes,
+} from "@/lib/routine-support";
 
 export const dynamic = "force-dynamic";
 
@@ -458,6 +470,68 @@ export async function GET() {
     check("El service worker no consulta /api/", sw.includes("/api/"), "");
   } catch (error) {
     check("Activos PWA se verifican sin excepciones", false, String(error));
+  }
+
+
+  /* ---------------- Rutinas a medida, perfiles y modo guiado ---------------- */
+  try {
+    const seed = createSeedData();
+    const morning = seed.routines[0];
+    check("Semilla: datos de modo guiado vacíos", Array.isArray(seed.runs) && Array.isArray(seed.routineAutoAdded));
+    check("Semilla: la rutina de mañana tiene pasos opcionales", morning.steps.some((step) => step.optional));
+    check(
+      "Versión mínima quita los opcionales",
+      activeSteps(morning, true).length === morning.steps.filter((step) => !step.optional).length &&
+        activeSteps(morning, false).length === morning.steps.length,
+    );
+    check("Versión mínima nunca queda vacía", activeSteps({ ...morning, steps: morning.steps.map((step) => ({ ...step, optional: true })) }, true).length === morning.steps.length);
+    check("Duración con margen entre pasos", totalMinutes(morning.steps, 2) === totalMinutes(morning.steps, 0) + (morning.steps.length - 1) * 2);
+    check("Apoyos por perfil: autismo enseña la secuencia", supportFor(morning, "autism").showSequence && supportFor(morning, "autism").stepTimer === "calm");
+    check("Apoyos por perfil: TDAH arranque mínimo y cuenta atrás", supportFor(morning, "adhd").tinyStart && supportFor(morning, "adhd").stepTimer === "countdown");
+    check("Apoyos propios de la rutina mandan sobre el perfil", supportFor({ ...morning, support: { ...SUPPORT_DEFAULTS.adhd, stepTimer: "none" } }, "autism").stepTimer === "none");
+    check("Opciones relevantes por perfil", isRelevant("showSequence", "autism") && !isRelevant("showSequence", "adhd") && isRelevant("tinyStart", "adhd"));
+    check("Perfil autismo oculta el temporizador de foco", presetSettings.autism.show?.focus === false && presetSettings.autism.show?.checkin === true);
+    check("Perfil TDAH oculta el registro diario", presetSettings.adhd.show?.checkin === false && presetSettings.adhd.show?.capture === true);
+    const normalized = normalizePlannerData({ ...seed, settings: { ...seed.settings, show: undefined, settingsView: "x" } } as never);
+    check("Datos antiguos: visibilidad y vista de ajustes por defecto", normalized.settings.show.capture === true && normalized.settings.settingsView === "profile");
+
+    const scheduled = { ...morning, schedule: { enabled: true, days: [1, 2, 3, 4, 5], time: "07:30", autoAdd: false } };
+    check("Texto del horario", scheduleText(scheduled) === "De lunes a viernes a las 07:30", String(scheduleText(scheduled)));
+    const monday = new Date(2026, 10, 16, 6, 0); // lunes
+    const sunday = new Date(2026, 10, 15, 6, 0); // domingo
+    check("Horario: lunes sí, domingo no", isScheduledOn(scheduled, monday) && !isScheduledOn(scheduled, sunday));
+    const reminders = buildRoutineReminders({ routines: [scheduled], blocks: [], runs: [], preset: "autism", now: sunday.getTime() });
+    check("Avisos de rutina para la semana (5 días × aviso previo + inicio)", reminders.length === 10, `${reminders.length}`);
+    check("Aviso previo 10 min antes en autismo", reminders.some((item) => item.id.endsWith("-pre") && new Date(item.fireAt).getHours() === 7 && new Date(item.fireAt).getMinutes() === 20));
+    check("Los avisos de rutina abren el modo guiado", reminders.every((item) => item.route?.startsWith("/routine-run")));
+    const autoAdd = { ...scheduled, schedule: { ...scheduled.schedule, autoAdd: true, days: [0, 1, 2, 3, 4, 5, 6] } };
+    const autoReminders = buildRoutineReminders({ routines: [autoAdd], blocks: [], runs: [], preset: "autism", now: sunday.getTime() });
+    check("Rutina que entra sola: hoy avisa su bloque, no el horario", !autoReminders.some((item) => item.id.includes(todayKey(sunday))), `${autoReminders.length}`);
+
+    const startedAt = new Date(monday.getTime());
+    const run = {
+      id: "r1",
+      routineId: morning.id,
+      date: todayKey(monday),
+      startedAt: startedAt.toISOString(),
+      stepIndex: 1,
+      stepStartedAt: new Date(startedAt.getTime() + 8 * 60000).toISOString(),
+      pausedAt: null,
+      pausedMs: 0,
+      done: [],
+      skipped: [],
+      minimal: false,
+      finishedAt: null,
+    };
+    const steps = activeSteps(morning, false);
+    // Paso 1 dura 3 min y se tardó 8: 5 min de retraso.
+    check("Retraso acumulado en modo guiado", behindMinutes(run, steps, 0, startedAt.getTime() + 9 * 60000) === 5, String(behindMinutes(run, steps, 0, startedAt.getTime() + 9 * 60000)));
+    const runReminders = buildRoutineReminders({ routines: [morning], blocks: [], runs: [run], preset: "adhd", now: startedAt.getTime() + 9 * 60000 });
+    check("Aviso de fin de paso en modo guiado", runReminders.some((item) => item.id === "run-r1-1" && item.route === "/routine-run?run=r1"));
+    const pausedReminders = buildRoutineReminders({ routines: [morning], blocks: [], runs: [{ ...run, pausedAt: new Date().toISOString() }], preset: "adhd", now: startedAt.getTime() + 9 * 60000 });
+    check("En pausa no hay aviso de fin de paso", !pausedReminders.some((item) => item.id.startsWith("run-")));
+  } catch (error) {
+    check("Rutinas a medida se verifican sin excepciones", false, String(error));
   }
 
   const passed = checks.filter((item) => item.pass).length;

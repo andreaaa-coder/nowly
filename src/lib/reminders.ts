@@ -16,6 +16,8 @@ export type PlannedReminder = {
   fireAt: number;
   title: string;
   body: string;
+  /** Pantalla que se abre al tocar la notificación (por ejemplo, el modo guiado). */
+  route?: string;
 };
 
 export type ReminderPlan = {
@@ -327,7 +329,7 @@ const nativeService: ReminderService = {
           body: item.body,
           channelId: CHANNEL_ID,
           schedule: { at: new Date(Math.max(item.fireAt, Date.now() + 1000)), allowWhileIdle: true },
-          extra: { blockId: item.blockId, reminderId: item.id },
+          extra: { blockId: item.blockId, reminderId: item.id, route: item.route ?? null },
         })),
       });
     } catch {
@@ -379,7 +381,7 @@ export type ReminderOptions = {
   labelFor: (block: Block) => string;
 };
 
-function inQuietHours(minuteOfDay: number, from: string, to: string): boolean {
+export function inQuietHours(minuteOfDay: number, from: string, to: string): boolean {
   const start = hhmmToMinutes(from);
   const end = hhmmToMinutes(to);
   return start <= end ? minuteOfDay >= start && minuteOfDay < end : minuteOfDay >= start || minuteOfDay < end;
@@ -423,9 +425,11 @@ export function buildReminders(blocks: Block[], options: ReminderOptions): Plann
 export async function syncReminders(
   blocks: Block[],
   options: ReminderOptions,
+  /** Avisos extra ya calculados (rutinas repetidas, modo guiado). */
+  extra: PlannedReminder[] = [],
 ): Promise<{ engine: "web" | "native"; notifications: number; inAppCues: number }> {
   const service = getReminderService();
-  const spaced = applyBackgroundSpacing(buildReminders(blocks, options));
+  const spaced = applyBackgroundSpacing([...buildReminders(blocks, options), ...extra]);
   await service.cancelAll();
   await service.schedule({ engine: service.name, ...spaced });
   return { engine: service.name, notifications: spaced.notifications.length, inAppCues: spaced.inAppCues.length };
@@ -440,4 +444,30 @@ export async function scheduleTestReminder(title: string, body: string): Promise
     inAppCues: [],
   });
   return service.name;
+}
+
+/**
+ * Al tocar una notificación nativa, avisa con la pantalla que hay que abrir.
+ * En la web no hace nada. Devuelve una función para dejar de escuchar.
+ */
+export function onNotificationTap(handler: (route: string) => void): () => void {
+  if (!isNativePlatform()) return () => {};
+  let remove: (() => void) | null = null;
+  let stopped = false;
+  void loadLocalNotifications()
+    .then(({ plugin }) =>
+      plugin.addListener("localNotificationActionPerformed", (event) => {
+        const route = (event.notification.extra as { route?: string | null } | undefined)?.route;
+        if (route) handler(route);
+      }),
+    )
+    .then((listener) => {
+      if (stopped) void listener.remove();
+      else remove = () => void listener.remove();
+    })
+    .catch(() => undefined);
+  return () => {
+    stopped = true;
+    remove?.();
+  };
 }

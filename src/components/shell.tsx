@@ -8,6 +8,7 @@ import { UpdateBanner } from "@/components/settings-sections";
 import { Button, Card, Field, Icon, Skeleton, type IconName } from "@/components/ui";
 import { motionAllowed } from "@/lib/motion";
 import { clockText } from "@/lib/model";
+import { onNotificationTap } from "@/lib/reminders";
 
 // Claves de traducción, no textos: TabBar las resuelve con t() del idioma
 // activo. Antes se renderizaba la clave cruda y se veía «nav.now».
@@ -64,7 +65,9 @@ function Header() {
 
 function TabBar() {
   const pathname = usePathname();
-  const { t } = usePlanner();
+  const { t, settings } = usePlanner();
+  // El perfil puede ocultar la captura rápida: entonces su pestaña tampoco aparece.
+  const tabs = TABS.filter((tab) => tab.href !== "/capture" || settings.show.capture);
   return (
     <nav
       aria-label="Navegación principal"
@@ -74,7 +77,7 @@ function TabBar() {
         className="glass mx-auto flex w-full max-w-[520px] items-stretch justify-between gap-1 rounded-[var(--radius-lg)] p-1.5"
         style={{ backdropFilter: undefined }}
       >
-        {TABS.map((tab) => {
+        {tabs.map((tab) => {
           const active = pathname === tab.href || pathname.startsWith(`${tab.href}/`);
           return (
             <li key={tab.href} className="flex-1">
@@ -249,7 +252,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { ready, settings } = usePlanner();
   const pathname = usePathname();
   const router = useRouter();
-  const hideFab = pathname.startsWith("/capture") || pathname.startsWith("/onboarding");
+  const hideFab =
+    !settings.show.capture ||
+    pathname.startsWith("/capture") ||
+    pathname.startsWith("/onboarding") ||
+    pathname.startsWith("/routine-run");
+
+  // Tocar una notificación de rutina abre directamente su modo guiado.
+  useEffect(() => onNotificationTap((route) => router.push(route)), [router]);
   // Se calcula fuera del render y se sincroniza con la preferencia del sistema.
   const [motionOn, setMotionOn] = useState(false);
   const wanted = settings.motion;

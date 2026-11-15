@@ -99,14 +99,18 @@ export default function NowPage() {
           }
         />
         <div className="flex flex-wrap gap-2">
-          <Link href="/review" className="btn btn-ghost">
-            <Icon name="lista" size={18} />
-            Revisión del día
-          </Link>
-          <Link href="/focus" className="btn btn-ghost">
-            <Icon name="reloj" size={18} />
-            Temporizador
-          </Link>
+          {settings.show.review ? (
+            <Link href="/review" className="btn btn-ghost">
+              <Icon name="lista" size={18} />
+              Revisión del día
+            </Link>
+          ) : null}
+          {settings.show.focus ? (
+            <Link href="/focus" className="btn btn-ghost">
+              <Icon name="reloj" size={18} />
+              Temporizador
+            </Link>
+          ) : null}
         </div>
         <AddTaskSheet open={addOpen} onClose={() => setAddOpen(false)} />
       </div>
@@ -116,9 +120,23 @@ export default function NowPage() {
   const meta = TYPE_META[block.type];
   const isTaskBlock = Boolean(block.taskId);
   const isDoing = task?.status === "doing";
+  // Los bloques de rutina se hacen en modo guiado: un paso cada vez.
+  const routineForBlock = block.routineId ? data.routines.find((item) => item.id === block.routineId) : undefined;
+  const isGuided = Boolean(routineForBlock && !block.done && routineForBlock.steps.length > 0);
+  const runInProgress = routineForBlock
+    ? data.runs.find((run) => run.blockId === block.id && !run.finishedAt)
+    : undefined;
 
   function onPrimary() {
     if (!block) return;
+    if (isGuided && routineForBlock) {
+      router.push(
+        runInProgress
+          ? `/routine-run?run=${runInProgress.id}`
+          : `/routine-run?routine=${routineForBlock.id}&block=${block.id}`,
+      );
+      return;
+    }
     if (!isTaskBlock || isDoing || block.done) {
       celebrate(cardRef.current, settings.motion);
       completeBlock(block.id);
@@ -179,9 +197,30 @@ export default function NowPage() {
             <div className="w-full flex-col gap-2">
               <div className="mt-3 flex flex-col gap-2">
                 <Button size="lg" block onClick={onPrimary}>
-                  <Icon name={isTaskBlock && !isDoing && !block.done ? "flecha" : "check"} size={20} />
-                  {isTaskBlock ? (isDoing ? "Hecho" : "Empezar") : "Hecho"}
+                  <Icon name={isGuided || (isTaskBlock && !isDoing && !block.done) ? "flecha" : "check"} size={20} />
+                  {isGuided
+                    ? runInProgress
+                      ? "Seguir la rutina paso a paso"
+                      : "Empezar paso a paso"
+                    : isTaskBlock
+                      ? isDoing
+                        ? "Hecho"
+                        : "Empezar"
+                      : "Hecho"}
                 </Button>
+                {isGuided ? (
+                  <button
+                    type="button"
+                    className="btn btn-quiet btn-block"
+                    onClick={() => {
+                      celebrate(cardRef.current, settings.motion);
+                      completeBlock(block.id);
+                    }}
+                  >
+                    <Icon name="check" size={18} />
+                    Ya la he hecho
+                  </button>
+                ) : null}
                 <button type="button" className="btn btn-ghost btn-block" onClick={() => setStuckOpen(true)}>
                   <Icon name="alerta" size={18} />
                   Estoy bloqueado/a
@@ -275,7 +314,7 @@ export default function NowPage() {
 
       {!settings.lowDemand ? (
         <div className="space-y-3">
-          {!hasCheckin ? (
+          {!hasCheckin && settings.show.checkin ? (
             <button
               type="button"
               className="card flex w-full items-center justify-between gap-3 text-left"
@@ -292,18 +331,24 @@ export default function NowPage() {
           ) : null}
 
           <div className="flex flex-wrap gap-2">
-            <Link href="/focus" className="btn btn-ghost btn-sm">
-              <Icon name="reloj" size={16} />
-              Temporizador
-            </Link>
-            <Link href="/review" className="btn btn-ghost btn-sm">
-              <Icon name="lista" size={16} />
-              Revisión del día
-            </Link>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLowDemand(true)}>
-              <Icon name="corazon" size={16} />
-              Modo de baja demanda
-            </button>
+            {settings.show.focus ? (
+              <Link href="/focus" className="btn btn-ghost btn-sm">
+                <Icon name="reloj" size={16} />
+                Temporizador
+              </Link>
+            ) : null}
+            {settings.show.review ? (
+              <Link href="/review" className="btn btn-ghost btn-sm">
+                <Icon name="lista" size={16} />
+                Revisión del día
+              </Link>
+            ) : null}
+            {settings.show.lowDemand ? (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setLowDemand(true)}>
+                <Icon name="corazon" size={16} />
+                Modo de baja demanda
+              </button>
+            ) : null}
           </div>
         </div>
       ) : null}

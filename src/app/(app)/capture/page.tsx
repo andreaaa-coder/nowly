@@ -229,10 +229,12 @@ export default function CapturePage() {
             >
               {t("capture.acceptSelected")}
             </Button>
-            <Link href="/library" className="btn btn-ghost btn-sm">
-              <Icon name="lista" size={16} />
-              {t("capture.openLibrary")}
-            </Link>
+            {settings.show.library ? (
+              <Link href="/library" className="btn btn-ghost btn-sm">
+                <Icon name="lista" size={16} />
+                {t("capture.openLibrary")}
+              </Link>
+            ) : null}
           </div>
           <p className="hint">{t("capture.checklistHint")}</p>
           <ul className="space-y-3">

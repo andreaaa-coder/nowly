@@ -7,9 +7,34 @@ import { Button, Card, Field, Icon, OptionGroup, ScreenTitle, StepDetailSlider, 
 import { celebrate } from "@/lib/motion";
 import { paletteInfo } from "@/lib/palettes";
 import { AiSection, InfoLinks, InstallSection, LanguageSection, PalettePicker, RemindersSection } from "@/components/settings-sections";
-import type { Settings } from "@/lib/model";
+import { presetSettings, type Preset, type Settings } from "@/lib/model";
+import { FEATURES } from "@/lib/features";
+import { PROFILE_LABEL, profileOf } from "@/lib/routine-support";
+
+type ProfileKey = Exclude<Preset, "custom">;
+
+/**
+ * Apartados de Ajustes que interesan a cada perfil. En la vista «mi perfil»
+ * solo se ven estos; el resto sigue en «Ver todos los ajustes».
+ */
+const SECTION_PROFILES: Record<string, ProfileKey[]> = {
+  "Cómo se ve": ["autism", "both"],
+  "Cambios en el día": ["autism", "both"],
+  "Ayudas para empezar": ["adhd", "both"],
+  "Tareas y estimaciones": ["adhd", "both"],
+  "Novedad (solo cosmética)": ["adhd"],
+  "Conexión de IA (clave propia)": [],
+  Accesibilidad: ["autism", "both"],
+};
+
 
 function Section({ title, children, open = false }: { title: string; children: ReactNode; open?: boolean }) {
+  const { settings } = usePlanner();
+  const profiles = SECTION_PROFILES[title];
+  // «custom» no tiene perfil fijo: se ve todo.
+  if (settings.settingsView === "profile" && settings.preset !== "custom" && profiles && !profiles.includes(settings.preset)) {
+    return null;
+  }
   return (
     <details className="card" open={open}>
       <summary className="cursor-pointer list-none text-[1.02rem] font-bold text-ink">
@@ -35,6 +60,8 @@ export default function SettingsPage() {
         title="Ajustes"
         subtitle="Cada opción se puede cambiar por separado. Los perfiles solo rellenan las opciones; después puedes cambiarlas."
       />
+
+      <ProfileViewSwitch />
 
       <Card className="space-y-3">
         <LanguageSection />
@@ -88,6 +115,31 @@ export default function SettingsPage() {
             limitada al color de acento.
           </p>
         </div>
+      </Section>
+
+      <Section title="Qué se muestra en la app">
+        <p className="hint">
+          Lo que no necesitas puede desaparecer de la app. El perfil lo rellena; aquí lo cambias una a una. Nada se borra:
+          puedes volver a mostrarlo cuando quieras.
+        </p>
+        {FEATURES.map((feature) => (
+          <Toggle
+            key={feature.key}
+            checked={settings.show[feature.key]}
+            onChange={(value) => updateSettings({ show: { ...settings.show, [feature.key]: value } })}
+            label={feature.label}
+            description={feature.description}
+          />
+        ))}
+        {settings.preset !== "custom" ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => updateSettings({ show: { ...presetSettings[settings.preset as ProfileKey].show! } })}
+          >
+            Volver a lo recomendado para el perfil
+          </Button>
+        ) : null}
       </Section>
 
       <Section title="Diseño" open>
@@ -437,6 +489,7 @@ export default function SettingsPage() {
         ) : null}
       </Section>
 
+      {settings.show.lowDemand || settings.settingsView === "all" ? (
       <Section title="Modo de baja demanda">
         <p className="hint">
           Reduce Ahora a una tarea y la opción de descansar. En Hoy se muestran solo los próximos 2 bloques. Los
@@ -449,6 +502,7 @@ export default function SettingsPage() {
           description="Se puede salir en cualquier momento."
         />
       </Section>
+      ) : null}
 
       <Section title="Recordatorios">
         <RemindersSection />
@@ -549,21 +603,50 @@ export default function SettingsPage() {
       <Card soft>
         <p className="text-[0.92rem] font-semibold text-ink">Herramientas</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Link href="/focus" className="btn btn-ghost btn-sm">
-            <Icon name="reloj" size={16} />
-            Temporizador
-          </Link>
-          <Link href="/checkin" className="btn btn-ghost btn-sm">
-            <Icon name="energia" size={16} />
-            Registro de hoy
-          </Link>
-          <Link href="/review" className="btn btn-ghost btn-sm">
-            <Icon name="lista" size={16} />
-            Revisión del día
-          </Link>
+          {settings.show.focus ? (
+            <Link href="/focus" className="btn btn-ghost btn-sm">
+              <Icon name="reloj" size={16} />
+              Temporizador
+            </Link>
+          ) : null}
+          {settings.show.checkin ? (
+            <Link href="/checkin" className="btn btn-ghost btn-sm">
+              <Icon name="energia" size={16} />
+              Registro de hoy
+            </Link>
+          ) : null}
+          {settings.show.review ? (
+            <Link href="/review" className="btn btn-ghost btn-sm">
+              <Icon name="lista" size={16} />
+              Revisión del día
+            </Link>
+          ) : null}
         </div>
         <p className="hint mt-2">Nowly · versión local 1. Ninguna función se elimina sin aviso.</p>
       </Card>
     </div>
+  );
+}
+
+/** Cambia entre ver solo los ajustes del perfil o todos. */
+function ProfileViewSwitch() {
+  const { settings, updateSettings } = usePlanner();
+  if (settings.preset === "custom") return null;
+  const label = PROFILE_LABEL[profileOf(settings.preset)];
+  const all = settings.settingsView === "all";
+  return (
+    <Card soft className="flex flex-col gap-2">
+      <p className="text-[0.92rem] font-semibold text-ink">
+        {all ? "Estás viendo todos los ajustes." : `Estás viendo los ajustes pensados para tu perfil (${label}).`}
+      </p>
+      <p className="hint">
+        {all
+          ? "Puedes volver a ver solo lo que suele hacer falta en tu perfil."
+          : "Los demás siguen ahí; no se ha desactivado nada."}
+      </p>
+      <Button variant="ghost" size="sm" onClick={() => updateSettings({ settingsView: all ? "profile" : "all" })}>
+        {all ? "Ver solo los de mi perfil" : "Ver todos los ajustes"}
+      </Button>
+    </Card>
   );
 }

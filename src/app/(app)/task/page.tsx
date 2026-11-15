@@ -364,14 +364,18 @@ function TaskDetail() {
                 Pausar
               </Button>
             ) : null}
-            <Link href={`/focus?minutes=${estimateSuggestion ?? 15}`} className="btn btn-ghost">
-              <Icon name="reloj" size={18} />
-              {t("task.longTimer")}
-            </Link>
-            <Link href="/library" className="btn btn-ghost">
-              <Icon name="lista" size={18} />
-              {t("task.openLibrary")}
-            </Link>
+            {settings.show.focus ? (
+              <Link href={`/focus?minutes=${estimateSuggestion ?? 15}`} className="btn btn-ghost">
+                <Icon name="reloj" size={18} />
+                {t("task.longTimer")}
+              </Link>
+            ) : null}
+            {settings.show.library ? (
+              <Link href="/library" className="btn btn-ghost">
+                <Icon name="lista" size={18} />
+                {t("task.openLibrary")}
+              </Link>
+            ) : null}
             <HelpFab screen="task" />
           </div>
         </Card>
