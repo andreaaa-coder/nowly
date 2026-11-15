@@ -13,6 +13,7 @@ import {
 import { celebrate, daypart } from "@/lib/motion";
 import { getReminderService, inQuietHours, onReminderCue, syncReminders } from "@/lib/reminders";
 import { activeRunToday, activeSteps, buildRoutineReminders, isScheduledOn, supportFor, totalMinutes } from "@/lib/routine-support";
+import { applyDataAction, describeAction, type AssistantAction } from "@/lib/assistant";
 import { saveTextFile } from "@/lib/save-file";
 import { buildLocalSteps, getTemplates, parseTemplates, setUserTemplates, splitStepIntoSmaller } from "@/lib/templates";
 import { getAIService, localAIService, registerAIService } from "@/lib/ai-service";
@@ -149,6 +150,9 @@ type PlannerContext = {
   updateRun: (runId: string, patch: Partial<RoutineRun>) => void;
   finishRun: (runId: string) => void;
   abandonRun: (runId: string) => void;
+  /** Aplica las acciones aceptadas del asistente. Devuelve la pantalla a abrir, si hay. */
+  applyAssistantActions: (actions: AssistantAction[]) => string | null;
+  bumpAiUsage: () => void;
   undoStack: Array<{ id: string; label: string; createdAt: string }>;
   undoChange: (id: string) => void;
     reminderCount: number;
@@ -1338,6 +1342,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       const routine = current.routines.find((item) => item.id === routineId);
       if (!routine) return undefined;
       const { task, block, start } = buildRoutineBlock(routine, current, chosenStart);
+      pushUndo("Añadir rutina al día");
       commit((state) => ({ ...state, tasks: [...state.tasks, task], blocks: [...state.blocks, block] }));
       logChange(
         `Rutina «${routine.name}» añadida al día a las ${start}.`,
@@ -1347,7 +1352,7 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
       showToast("Rutina añadida al día de hoy.", { undoLabel: "Deshacer" });
       return block.id;
     },
-    [commit, logChange, buildRoutineBlock, showToast],
+    [commit, logChange, buildRoutineBlock, showToast, pushUndo],
   );
 
   /* ---------------------- Rutinas en modo guiado ---------------------- */
@@ -1432,6 +1437,45 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     },
     [commit, showToast],
   );
+
+  /* ------------------------------ Asistente ------------------------------ */
+
+  const applyAssistantActions = useCallback(
+    (actions: AssistantAction[]) => {
+      if (!actions.length) return null;
+      pushUndo(actions.length === 1 ? "Cambio del asistente" : "Cambios del asistente");
+      const why = "Lo propuso el asistente y lo aceptaste.";
+      let route: string | null = null;
+      for (const action of actions) {
+        const title = describeAction(action, dataRef.current).title;
+        if (action.type === "complete_block") {
+          completeBlock(action.blockId);
+        } else if (action.type === "start_routine") {
+          const runId = startRun(action.routineId, { minimal: action.minimal });
+          if (runId) route = `/routine-run?run=${runId}`;
+        } else if (action.type === "low_demand") {
+          updateSettings({ lowDemand: action.on });
+        } else if (action.type === "open") {
+          route = { now: "/now", today: "/today", capture: "/capture", routines: "/routines", settings: "/settings", checkin: "/checkin", focus: "/focus", review: "/review" }[action.screen];
+          continue;
+        } else {
+          commit((current) => applyDataAction(current, action).data);
+        }
+        logChange(action.why ? `${title}. Motivo: ${action.why}` : title, why);
+      }
+      showToast(actions.length === 1 ? "Hecho. Puedes deshacerlo." : `${actions.length} cambios hechos. Puedes deshacerlos.`, { undoLabel: "Deshacer" });
+      return route;
+    },
+    [pushUndo, completeBlock, startRun, updateSettings, commit, logChange, showToast],
+  );
+
+  const bumpAiUsage = useCallback(() => {
+    commit((current) => {
+      const date = todayKey();
+      const count = current.aiUsage.date === date ? current.aiUsage.count : 0;
+      return { ...current, aiUsage: { date, count: count + 1 } };
+    });
+  }, [commit]);
 
   const startRoutine = useCallback(
     (routineId: string) => {
@@ -1644,6 +1688,8 @@ export function PlannerProvider({ children }: { children: ReactNode }) {
     updateRun,
     finishRun,
     abandonRun,
+    applyAssistantActions,
+    bumpAiUsage,
     undoStack,
     undoChange,
     reminderCount,

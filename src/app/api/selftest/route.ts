@@ -5,6 +5,7 @@ import { applyBackgroundSpacing, buildReminders, getReminderService, toNativeId 
 import { createSeedData, hhmmToMinutes, minutesToHHMM, durationText, secondsText, todayKey, parseImportedData, ALL_THEMES, type Theme } from "@/lib/model";
 import { PALETTES, PALETTE_GROUPS } from "@/lib/palettes";
 import { normalizePlannerData, presetSettings } from "@/lib/model";
+import { applyDataAction, buildContext, describeAction, parseReply, quickPrompts, systemPrompt, validateActions } from "@/lib/assistant";
 import {
   SUPPORT_DEFAULTS,
   activeSteps,
@@ -532,6 +533,59 @@ export async function GET() {
     check("En pausa no hay aviso de fin de paso", !pausedReminders.some((item) => item.id.startsWith("run-")));
   } catch (error) {
     check("Rutinas a medida se verifican sin excepciones", false, String(error));
+  }
+
+
+  /* ---------------- Asistente con IA ---------------- */
+  try {
+    const seed = createSeedData();
+    const today = todayKey();
+    const block = seed.blocks.find((item) => item.date === today && !item.done)!;
+    const routine = seed.routines[0];
+    const valid = validateActions(
+      [
+        { type: "move_block", blockId: block.id, startTime: "9:30", why: "Para tener margen" },
+        { type: "move_block", blockId: "inventado", startTime: "10:00" },
+        { type: "add_task", title: "Llamar al dentista", estimateMin: 9999, steps: ["Buscar el número", { text: "Llamar", estimateMin: 5 }] },
+        { type: "start_routine", routineId: routine.id },
+        { type: "set_visibility", feature: "assistant", show: false },
+        { type: "borrar_todo" },
+      ],
+      seed,
+    );
+    check("Asistente: descarta ids inventados y acciones desconocidas", valid.length === 3, valid.map((a) => a.type).join(","));
+    check("Asistente: normaliza la hora (9:30 → 09:30)", valid[0].type === "move_block" && valid[0].startTime === "09:30");
+    check("Asistente: limita los minutos y acepta pasos como texto", valid[1].type === "add_task" && valid[1].estimateMin === 480 && valid[1].steps?.length === 2);
+    check("Asistente: no puede ocultarse a sí mismo", !valid.some((a) => a.type === "set_visibility"));
+
+    const reply = parseReply('```json\n{"reply":"Vale","actions":[{"type":"add_capture","text":"Comprar pan"}],"quickReplies":["Gracias"]}\n```', seed);
+    check("Asistente: entiende JSON dentro de bloque de código", reply.reply === "Vale" && reply.actions.length === 1 && reply.quickReplies[0] === "Gracias");
+    const plain = parseReply("Hola, ¿qué tal?", seed);
+    check("Asistente: texto normal se muestra sin acciones", plain.reply === "Hola, ¿qué tal?" && plain.actions.length === 0);
+
+    const moved = applyDataAction(seed, { type: "move_block", blockId: block.id, startTime: "18:00" });
+    const after = moved.data.blocks.find((item) => item.id === block.id)!;
+    const duration = (b: { startTime: string; endTime: string }) => hhmmToMinutes(b.endTime) - hhmmToMinutes(b.startTime);
+    check("Asistente: mover un bloque mantiene la duración", after.startTime === "18:00" && duration(after) === duration(block), `${after.startTime}-${after.endTime}`);
+    const added = applyDataAction(seed, { type: "add_task", title: "Prueba", estimateMin: 15, schedule: true, startTime: "20:00", steps: [{ text: "Uno", estimateMin: 2 }] });
+    const newTask = added.data.tasks[added.data.tasks.length - 1];
+    check("Asistente: añadir tarea a Hoy crea tarea, pasos y bloque", newTask.title === "Prueba" && newTask.steps.length === 1 && added.data.blocks.some((b) => b.taskId === newTask.id && b.startTime === "20:00"));
+    const withRoutine = applyDataAction(seed, { type: "add_routine", name: "Noche", steps: [{ text: "Lavarse los dientes", durationMin: 3, optional: true }], schedule: { days: [1, 2], time: "22:00" } });
+    const created = withRoutine.data.routines[withRoutine.data.routines.length - 1];
+    check("Asistente: crear rutina con horario y paso opcional", created.name === "Noche" && created.schedule?.time === "22:00" && created.steps[0].optional === true);
+    check("Asistente: describe cada acción con texto literal", describeAction(valid[0], seed).title.includes("a las 09:30"));
+
+    const context = buildContext(seed, new Date(), "/now");
+    check("Asistente: el contexto lleva los ids reales del día", JSON.stringify(context).includes(block.id) && Array.isArray(context.rutinas));
+    const autismPrompt = systemPrompt({ ...seed, settings: { ...seed.settings, preset: "autism" } }, context);
+    const adhdPrompt = systemPrompt({ ...seed, settings: { ...seed.settings, preset: "adhd", ai: { ...seed.settings.ai, aboutMe: "Trabajo de 9 a 17" } } }, context);
+    check("Asistente: instrucciones distintas por perfil", autismPrompt.includes("literal") && adhdPrompt.includes("UNA próxima acción") && adhdPrompt.includes("Trabajo de 9 a 17"));
+    check("Asistente: instrucciones con teléfonos de ayuda en España", autismPrompt.includes("112") && autismPrompt.includes("024"));
+    check("Asistente: atajos según el perfil", quickPrompts("autism", { hasRun: false, lowDemand: false }).includes("Ha cambiado el plan") && quickPrompts("adhd", { hasRun: false, lowDemand: false }).includes("No consigo empezar"));
+    const migrated = normalizePlannerData({ ...seed, settings: { ...seed.settings, ai: { ...seed.settings.ai, provider: "anthropic", model: "claude-3-5-haiku-latest", features: { breakdown: true, compile: true, estimate: false, tone: false } } } } as never);
+    check("Datos antiguos: modelo retirado se actualiza y aparece el asistente", migrated.settings.ai.model === "claude-haiku-4-5" && migrated.settings.ai.features.assistant === true && migrated.settings.ai.aboutMe === "");
+  } catch (error) {
+    check("Asistente se verifica sin excepciones", false, String(error));
   }
 
   const passed = checks.filter((item) => item.pass).length;

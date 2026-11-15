@@ -6,9 +6,9 @@ import { getAssistService, registerAssistService, type TaskCandidate, type ToneR
 import { buildLocalSteps, type StepSource } from "@/lib/templates";
 import type { StepDetail } from "@/lib/model";
 
-export type AiProvider = "anthropic" | "google" | "openrouter" | "custom";
+export type AiProvider = "anthropic" | "google" | "openai" | "openrouter" | "custom";
 
-export type AiFeature = "breakdown" | "compile" | "estimate" | "tone";
+export type AiFeature = "breakdown" | "compile" | "estimate" | "tone" | "assistant";
 
 export type AiConfig = {
   enabled: boolean;
@@ -20,30 +20,63 @@ export type AiConfig = {
   preview: boolean;
   dailyLimit: number;
   keyInExport: boolean;
+  aboutMe: string;
 };
 
 export const DEFAULT_AI_CONFIG: AiConfig = {
   enabled: false,
-  provider: "anthropic",
-  model: "claude-3-5-haiku-latest",
+  provider: "google",
+  model: "gemini-flash-latest",
   baseUrl: "",
   key: "",
-  features: { breakdown: true, compile: true, estimate: false, tone: false },
-  preview: true,
-  dailyLimit: 20,
+  features: { breakdown: true, compile: true, estimate: false, tone: false, assistant: true },
+  preview: false,
+  dailyLimit: 40,
   keyInExport: false,
+  aboutMe: "",
 };
 
-export const PROVIDER_DEFAULTS: Record<AiProvider, { label: { es: string; en: string }; model: string; blockedNote?: boolean }> = {
-  anthropic: { label: { es: "Anthropic", en: "Anthropic" }, model: "claude-3-5-haiku-latest" },
-  google: { label: { es: "Google", en: "Google" }, model: "gemini-2.0-flash" },
-  openrouter: { label: { es: "OpenRouter", en: "OpenRouter" }, model: "openai/gpt-4o-mini" },
+/**
+ * Proveedores. Los modelos cambian a menudo: en Ajustes hay un botón que pide
+ * al proveedor la lista actual, así que estos son solo el valor inicial.
+ */
+export const PROVIDER_DEFAULTS: Record<
+  AiProvider,
+  { label: { es: string; en: string }; model: string; keyUrl?: string; blockedNote?: boolean }
+> = {
+  google: {
+    label: { es: "Google Gemini", en: "Google Gemini" },
+    model: "gemini-flash-latest",
+    keyUrl: "https://aistudio.google.com/apikey",
+  },
+  openai: {
+    label: { es: "OpenAI (ChatGPT)", en: "OpenAI (ChatGPT)" },
+    model: "gpt-5-mini",
+    keyUrl: "https://platform.openai.com/api-keys",
+  },
+  anthropic: {
+    label: { es: "Anthropic (Claude)", en: "Anthropic (Claude)" },
+    model: "claude-haiku-4-5",
+    keyUrl: "https://console.anthropic.com/settings/keys",
+  },
+  openrouter: {
+    label: { es: "OpenRouter", en: "OpenRouter" },
+    model: "openrouter/auto",
+    keyUrl: "https://openrouter.ai/keys",
+  },
   custom: {
-    label: { es: "Otro proveedor (compatible con OpenAI)", en: "Other provider (OpenAI-compatible)" },
-    model: "gpt-4o-mini",
+    label: { es: "Otro (compatible con OpenAI)", en: "Other (OpenAI-compatible)" },
+    model: "gpt-5-mini",
     blockedNote: true,
   },
 };
+
+/** Dirección base de los proveedores con formato de OpenAI. */
+export function openAiBaseUrl(config: { provider: AiProvider; baseUrl: string }): string {
+  if (config.provider === "openai") return "https://api.openai.com/v1";
+  if (config.provider === "openrouter") return "https://openrouter.ai/api/v1";
+  return (config.baseUrl || "").replace(/\/$/, "");
+}
 
 export type AiOutcome<T> = { ok: true; data: T } | { ok: false; reason: AiErrorReason; local: T };
 

@@ -158,6 +158,8 @@ export type RoutineRun = {
 /** Partes de la app que se muestran. Los perfiles las rellenan; se pueden cambiar una a una. */
 export type FeatureVisibility = {
   capture: boolean;
+  /** Botón del asistente con IA. */
+  assistant: boolean;
   checkin: boolean;
   review: boolean;
   focus: boolean;
@@ -261,14 +263,16 @@ export type Settings = {
   resourcesEnabled: boolean;
   ai: {
     enabled: boolean;
-    provider: "anthropic" | "google" | "openrouter" | "custom";
+    provider: "anthropic" | "google" | "openai" | "openrouter" | "custom";
     model: string;
     baseUrl: string;
     key: string;
-    features: { breakdown: boolean; compile: boolean; estimate: boolean; tone: boolean };
+    features: { breakdown: boolean; compile: boolean; estimate: boolean; tone: boolean; assistant: boolean };
     preview: boolean;
     dailyLimit: number;
     keyInExport: boolean;
+    /** Lo que la persona quiere que el asistente sepa de ella (horarios, lo que le cuesta…). */
+    aboutMe: string;
   };
   ownTemplates: Array<{
     id: string;
@@ -312,6 +316,7 @@ export const MAX_PRIORITIES = 3;
 
 export const SHOW_ALL: FeatureVisibility = {
   capture: true,
+  assistant: true,
   checkin: true,
   review: true,
   focus: true,
@@ -370,14 +375,15 @@ export const defaultSettings: Settings = {
   resourcesEnabled: false,
   ai: {
     enabled: false,
-    provider: "anthropic" as const,
-    model: "claude-3-5-haiku-latest",
+    provider: "google" as const,
+    model: "gemini-flash-latest",
     baseUrl: "",
     key: "",
-    features: { breakdown: true, compile: true, estimate: false, tone: false },
-    preview: true,
-    dailyLimit: 20,
+    features: { breakdown: true, compile: true, estimate: false, tone: false, assistant: true },
+    preview: false,
+    dailyLimit: 40,
     keyInExport: false,
+    aboutMe: "",
   },
   ownTemplates: [],
   onboardingDone: false,
@@ -387,7 +393,7 @@ export const presetSettings: Record<Exclude<Preset, "custom">, Partial<Settings>
   autism: {
     preset: "autism",
     // Menos cosas a la vista: lo que ayuda a anticipar y regular, sin temporizador ni historial.
-    show: { capture: true, checkin: true, review: true, focus: false, history: false, library: true, lowDemand: true },
+    show: { capture: true, assistant: true, checkin: true, review: true, focus: false, history: false, library: true, lowDemand: true },
     theme: "light",
     motion: "off",
     ambient: false,
@@ -408,7 +414,7 @@ export const presetSettings: Record<Exclude<Preset, "custom">, Partial<Settings>
   adhd: {
     preset: "adhd",
     // Captura rápida y temporizador a mano; menos pantallas de reflexión.
-    show: { capture: true, checkin: false, review: false, focus: true, history: true, library: true, lowDemand: true },
+    show: { capture: true, assistant: true, checkin: false, review: false, focus: true, history: true, library: true, lowDemand: true },
     theme: "light",
     motion: "vivo",
     ambient: false,
@@ -690,6 +696,16 @@ export function normalizePlannerData(
   const merged: Settings = { ...seed.settings, ...(raw ?? {}) };
   merged.show = { ...SHOW_ALL, ...(raw?.show ?? {}) };
   if (merged.settingsView !== "all") merged.settingsView = "profile";
+  // La conexión de IA se mezcla por partes para que los campos nuevos tengan valor.
+  merged.ai = {
+    ...seed.settings.ai,
+    ...(raw?.ai ?? {}),
+    features: { ...seed.settings.ai.features, ...(raw?.ai?.features ?? {}) },
+  };
+  if (typeof merged.ai.aboutMe !== "string") merged.ai.aboutMe = "";
+  // Modelos retirados por los proveedores: se cambian por el actual.
+  if (/^(claude-3|claude-2)/.test(merged.ai.model) && merged.ai.provider === "anthropic") merged.ai.model = "claude-haiku-4-5";
+  if (/^gemini-(1\.|2\.0)/.test(merged.ai.model) && merged.ai.provider === "google") merged.ai.model = "gemini-flash-latest";
   // Migración: versiones anteriores guardaban un interruptor booleano.
   const legacy = raw as (Partial<Settings> & { reducedMotion?: boolean }) | undefined;
   if (typeof legacy?.reducedMotion === "boolean" && raw && !("motion" in raw)) {

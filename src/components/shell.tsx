@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePlanner } from "@/components/planner-provider";
 import { UpdateBanner } from "@/components/settings-sections";
+import { AssistantButton } from "@/components/assistant";
 import { Button, Card, Field, Icon, Skeleton, type IconName } from "@/components/ui";
 import { motionAllowed } from "@/lib/motion";
 import { clockText } from "@/lib/model";
@@ -309,6 +310,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </main>
       <TabBar />
       {hideFab ? null : <CaptureFab />}
+      <AssistantButton />
       <Toast />
       <button
         type="button"

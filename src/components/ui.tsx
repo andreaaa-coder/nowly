@@ -43,7 +43,9 @@ export type IconName =
   | "rayo"
   | "corazon"
   | "tema"
-  | "tipografia";
+  | "tipografia"
+  | "chat"
+  | "enviar";
 
 const PATHS: Record<IconName, ReactNode> = {
   ahora: (
@@ -167,6 +169,8 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   rayo: <path d="M13 3L5.5 13.5H11l-1 7.5 8-11H12l1-7z" />,
+  chat: <path d="M5 5.5h14a1.5 1.5 0 011.5 1.5v8.5a1.5 1.5 0 01-1.5 1.5h-8l-4.5 3.5v-3.5H5a1.5 1.5 0 01-1.5-1.5V7A1.5 1.5 0 015 5.5zM8 10h8M8 13h5" />,
+  enviar: <path d="M4.5 12L19.5 5l-4 14-3.5-5.5L4.5 12zM12 13.5l7.5-8.5" />,
   corazon: <path d="M12 20s-7-4.2-7-9.2A4 4 0 0112 7.6 4 4 0 0119 10.8c0 5-7 9.2-7 9.2z" />,
   tema: (
     <>

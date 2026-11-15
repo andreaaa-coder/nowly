@@ -17,7 +17,7 @@ import {
 } from "@/lib/ai-service";
 import type { StepBreakdown } from "@/lib/ai-service";
 import type { ToneReading } from "@/lib/assist";
-import { DEFAULT_AI_CONFIG, PROVIDER_DEFAULTS, type AiProvider } from "@/lib/ai";
+import { DEFAULT_AI_CONFIG, PROVIDER_DEFAULTS, openAiBaseUrl, type AiProvider } from "@/lib/ai";
 import type { StepDetail } from "@/lib/model";
 
 export type RemoteConfig = {
@@ -132,11 +132,12 @@ function endpointFor(config: RemoteConfig): Endpoint {
       };
     default:
       return {
-        url: `${(config.baseUrl || "").replace(/\/$/, "")}/chat/completions`,
+        url: `${openAiBaseUrl(config)}/chat/completions`,
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${config.key}` },
         body: {
-          model: config.model || PROVIDER_DEFAULTS.custom.model,
-          temperature: 0.2,
+          model: config.model || PROVIDER_DEFAULTS[config.provider].model,
+          // Los modelos recientes de OpenAI solo aceptan la temperatura por defecto.
+          ...(config.provider === "openai" ? {} : { temperature: 0.2 }),
           messages: [
             { role: "system", content: SYSTEM_PROMPT },
             { role: "user", content: "" },

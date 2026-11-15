@@ -23,7 +23,6 @@ const SECTION_PROFILES: Record<string, ProfileKey[]> = {
   "Ayudas para empezar": ["adhd", "both"],
   "Tareas y estimaciones": ["adhd", "both"],
   "Novedad (solo cosmética)": ["adhd"],
-  "Conexión de IA (clave propia)": [],
   Accesibilidad: ["autism", "both"],
 };
 

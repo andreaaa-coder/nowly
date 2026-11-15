@@ -12,6 +12,7 @@ import {
   type ReminderPermission,
 } from "@/lib/reminders";
 import { PROVIDER_DEFAULTS, type AiProvider } from "@/lib/ai";
+import { listModels } from "@/lib/assistant";
 import { failureMessage, testRemoteConnection } from "@/lib/ai-remote";
 import { LOCALES, type Locale } from "@/lib/i18n";
 import { PALETTES, PALETTE_GROUPS } from "@/lib/palettes";
@@ -219,9 +220,27 @@ export function AiSection() {
   const [key, setKey] = useState(ai.key);
   const [testing, setTesting] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [models, setModels] = useState<string[] | null>(null);
+  const [modelFilter, setModelFilter] = useState("");
+  const [modelsError, setModelsError] = useState<string | null>(null);
+  const [aboutMe, setAboutMe] = useState(ai.aboutMe);
 
   function patch(next: Partial<typeof ai>) {
     updateSettings({ ai: { ...ai, ...next } });
+  }
+
+  async function loadModels() {
+    setModelsError(null);
+    setModels(null);
+    try {
+      setModels(await listModels({ provider: ai.provider, key: key || ai.key, baseUrl: ai.baseUrl }));
+    } catch (error) {
+      setModelsError(
+        error instanceof Error && error.message === "invalidKey"
+          ? "El proveedor no acepta la clave."
+          : "No se ha podido pedir la lista. Puedes escribir el nombre del modelo a mano.",
+      );
+    }
   }
 
   async function runTest() {
@@ -269,7 +288,10 @@ export function AiSection() {
                     key={provider}
                     size="sm"
                     variant={ai.provider === provider ? "primary" : "ghost"}
-                    onClick={() => patch({ provider, model: PROVIDER_DEFAULTS[provider].model })}
+                    onClick={() => {
+                      patch({ provider, model: PROVIDER_DEFAULTS[provider].model });
+                      setModels(null);
+                    }}
                   >
                     {PROVIDER_DEFAULTS[provider].label[locale]}
                   </Button>
@@ -280,12 +302,48 @@ export function AiSection() {
 
             <div>
               <p className="label">{t("ai.model")}</p>
-              <input
-                className="field"
-                value={ai.model}
-                onChange={(event) => patch({ model: event.target.value })}
-                aria-label={t("ai.model")}
-              />
+              <div className="flex gap-2">
+                <input
+                  className="field"
+                  value={ai.model}
+                  onChange={(event) => patch({ model: event.target.value })}
+                  aria-label={t("ai.model")}
+                />
+                <Button variant="secondary" onClick={loadModels} disabled={!(key || ai.key) && ai.provider !== "custom"}>
+                  Ver modelos
+                </Button>
+              </div>
+              <p className="hint mt-1">Los modelos cambian a menudo. «Ver modelos» pide al proveedor la lista actual.</p>
+              {modelsError ? <p className="hint mt-1">{modelsError}</p> : null}
+              {models ? (
+                <div className="card-soft mt-2 space-y-2">
+                  {models.length > 12 ? (
+                    <input
+                      className="field"
+                      value={modelFilter}
+                      onChange={(event) => setModelFilter(event.target.value)}
+                      placeholder="Buscar (por ejemplo: flash, mini, haiku)"
+                      aria-label="Buscar modelo"
+                    />
+                  ) : null}
+                  <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
+                    {models
+                      .filter((model) => model.toLowerCase().includes(modelFilter.toLowerCase()))
+                      .slice(0, 80)
+                      .map((model) => (
+                        <button
+                          key={model}
+                          type="button"
+                          className={`btn btn-sm ${ai.model === model ? "btn-primary" : "btn-ghost"}`}
+                          onClick={() => patch({ model })}
+                        >
+                          {model}
+                        </button>
+                      ))}
+                  </div>
+                  {models.length === 0 ? <p className="hint">El proveedor no ha devuelto modelos.</p> : null}
+                </div>
+              ) : null}
             </div>
 
             {ai.provider === "custom" ? (
@@ -314,6 +372,11 @@ export function AiSection() {
                 aria-label={t("ai.key")}
               />
               <p className="hint mt-1">{t("ai.keyHint")}</p>
+              {PROVIDER_DEFAULTS[ai.provider].keyUrl ? (
+                <a href={PROVIDER_DEFAULTS[ai.provider].keyUrl} target="_blank" rel="noreferrer" className="hint underline">
+                  Conseguir una clave de {PROVIDER_DEFAULTS[ai.provider].label[locale]}
+                </a>
+              ) : null}
             </div>
 
             <Toggle
@@ -340,6 +403,33 @@ export function AiSection() {
               </Button>
             </div>
             {result ? <p className="hint">{result}</p> : null}
+          </div>
+
+          <div className="card-soft space-y-2">
+            <p className="label mb-0">Asistente</p>
+            <Toggle
+              checked={ai.features.assistant}
+              onChange={(value) => patch({ features: { ...ai.features, assistant: value } })}
+              label="Asistente con chat"
+              description="El botón «Asistente»: opciones rápidas según tu perfil y escribir con tus palabras. Propone cambios y tú decides."
+            />
+            <div>
+              <label className="label" htmlFor="ai-about-me">
+                Lo que quieres que sepa de ti (opcional)
+              </label>
+              <textarea
+                id="ai-about-me"
+                className="field field-area"
+                value={aboutMe}
+                onChange={(event) => setAboutMe(event.target.value)}
+                onBlur={() => patch({ aboutMe: aboutMe.trim() })}
+                placeholder={"Trabajo de 9 a 17. Me cuesta empezar a ducharme.\nPrefiero que me hables sin rodeos.\nLos ruidos fuertes me saturan."}
+                maxLength={1200}
+              />
+              <p className="hint mt-1">
+                Se envía al proveedor con cada mensaje para adaptar las respuestas. No pongas datos médicos ni contraseñas.
+              </p>
+            </div>
           </div>
 
           <div className="card-soft space-y-2">
