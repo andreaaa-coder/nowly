@@ -1,0 +1,9 @@
+{
+  "note": "Lista estática de recursos de apoyo. Se rellena solo con datos verificados y con fecha de comprobación. La aplicación no inventa organizaciones ni teléfonos: mientras esta lista esté vacía, la pantalla muestra un estado vacío.",
+  "disclaimer": "Esta lista es informativa. No es un servicio de emergencias.",
+  "countries": [
+    { "code": "es", "name": "España" },
+    { "code": "gb", "name": "United Kingdom" }
+  ],
+  "resources": []
+}

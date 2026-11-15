@@ -1,0 +1,339 @@
+[
+  {
+    "id": "tpl-money-check-balance",
+    "title": "Comprobar el saldo de la cuenta",
+    "category": "money",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "El saldo está anotado y la aplicación cerrada.",
+    "steps": {
+      "broad": ["Abrir la app del banco", "Mirar el saldo", "Anotarlo"],
+      "medium": ["Abrir la aplicación", "Esperar a que cargue", "Mirar el saldo", "Anotarlo en una nota", "Cerrar la aplicación"],
+      "tiny": [
+        "Abrir la aplicación del banco",
+        "Esperar a que cargue",
+        "Mirar el número del saldo",
+        "Abrir una nota en el móvil",
+        "Escribir el número y la fecha",
+        "Cerrar la aplicación del banco",
+        "Cerrar la nota"
+      ]
+    }
+  },
+  {
+    "id": "tpl-money-move-receipt",
+    "title": "Guardar un recibo o una factura",
+    "category": "money",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "El recibo está en una sola carpeta junto a los demás.",
+    "steps": {
+      "broad": ["Buscar los recibos sueltos", "Ponerlos juntos", "Guardar la carpeta"],
+      "medium": ["Buscar los recibos", "Coger una carpeta", "Meterlos por orden de fecha", "Guardarla donde la veas"],
+      "tiny": [
+        "Coger una carpeta o un sobre",
+        "Buscar los recibos sueltos",
+        "Meterlos todos en la carpeta",
+        "Ordenarlos por fecha",
+        "Escribir el mes en la carpeta",
+        "Dejarla donde guardes el resto",
+        "Tirar los papeles que no son recibos"
+      ]
+    }
+  },
+  {
+    "id": "tpl-email-write-short",
+    "title": "Escribir un correo corto",
+    "category": "email",
+    "tags": { "energy": "medium", "sensory": "low" },
+    "estimateMin": 15,
+    "doneWhen": "El correo está enviado.",
+    "steps": {
+      "broad": ["Abrir el correo", "Escribirlo", "Enviar"],
+      "medium": ["Abrir un correo nuevo", "Poner el asunto", "Escribir tres líneas", "Reler una vez", "Enviar"],
+      "tiny": [
+        "Abrir un correo nuevo",
+        "Poner el destinatario",
+        "Escribir el asunto",
+        "Escribir la primera línea",
+        "Escribir la segunda línea",
+        "Escribir la despedida",
+        "Reler una vez",
+        "Pulsar enviar"
+      ]
+    }
+  },
+  {
+    "id": "tpl-email-archive",
+    "title": "Ordenar la bandeja de entrada",
+    "category": "email",
+    "tags": { "energy": "medium", "sensory": "low" },
+    "estimateMin": 20,
+    "doneWhen": "No queda nada sin leer de los tres primeros correos.",
+    "steps": {
+      "broad": ["Poner un temporizador", "Leer los tres primeros", "Archivar o responder"],
+      "medium": ["Poner un temporizador de 10 minutos", "Abrir el primer correo", "Archivarlo o responder", "Repetir con el siguiente", "Parar al sonar"],
+      "tiny": [
+        "Poner un temporizador de 10 minutos",
+        "Abrir el primer correo de la lista",
+        "Decidir en voz alta: responder o archivar",
+        "Archivarlo o escribir dos líneas",
+        "Abrir el segundo",
+        "Repetir",
+        "Parar cuando suene el temporizador",
+        "Cerrar el correo"
+      ]
+    }
+  },
+  {
+    "id": "tpl-appointments-after",
+    "title": "Después de una cita médica o gestión",
+    "category": "appointments",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 15,
+    "doneWhen": "Lo que han dicho está anotado y la próxima fecha está en la agenda.",
+    "steps": {
+      "broad": ["Escribir lo que han dicho", "Anotar la próxima fecha", "Descansar"],
+      "medium": ["Abrir una nota", "Escribir dos cosas que hayan dicho", "Anotar la próxima fecha", "Guardar los papeles", "Beber agua"],
+      "tiny": [
+        "Abrir una nota en el móvil",
+        "Escribir la primera cosa que hayan dicho",
+        "Escribir la segunda",
+        "Escribir la fecha de la próxima cita",
+        "Poner esa fecha en la agenda",
+        "Guardar los papeles en una carpeta",
+        "Beber agua y sentarte un rato"
+      ]
+    }
+  },
+  {
+    "id": "tpl-transitions-arriving-home",
+    "title": "Llegar a casa y entrar en calma",
+    "category": "transitions",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "Las llaves están en su sitio, la bolsa vaciada y estás sentado.",
+    "steps": {
+      "broad": ["Dejar lo que llevas", "Cambiar de ropa si hace falta", "Sentarse un rato"],
+      "medium": ["Dejar las llaves en el mismo sitio", "Vaciar la bolsa", "Dejar el móvil cargando", "Beber agua", "Sentarse cinco minutos"],
+      "tiny": [
+        "Dejar las llaves en el mismo sitio de siempre",
+        "Vaciar la bolsa sobre la mesa",
+        "Dejar el móvil en el cargador",
+        "Quitarte los zapatos y dejarlos juntos",
+        "Beber un vaso de agua",
+        "Sentarte cinco minutos sin tarea",
+        "Mirar la agenda y ver lo que viene ahora"
+      ]
+    }
+  },
+  {
+    "id": "tpl-transitions-between-tasks",
+    "title": "Cambiar de una tarea a otra",
+    "category": "transitions",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "La tarea anterior está cerrada y la nueva está abierta delante de ti.",
+    "steps": {
+      "broad": ["Cerrar lo anterior", "Respirar una vez", "Abrir lo nuevo"],
+      "medium": ["Guardar lo que estabas haciendo", "Anotar dónde lo dejas", "Respirar una vez", "Abrir lo siguiente"],
+      "tiny": [
+        "Guardar lo que estabas haciendo",
+        "Anotar en una nota dónde lo dejas",
+        "Cerrar esa ventana",
+        "Respirar una vez despacio",
+        "Beber un sorbo de agua",
+        "Abrir lo que viene ahora",
+        "Escribir el primer paso de lo nuevo"
+      ]
+    }
+  },
+  {
+    "id": "tpl-morning-get-out-of-bed",
+    "title": "Levantarse de la cama",
+    "category": "morning",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 5,
+    "doneWhen": "Estás de pie con los pies en el suelo.",
+    "steps": {
+      "broad": ["Moverse", "Sentarse", "Ponerse de pie"],
+      "medium": ["Estirar los brazos", "Girar el cuerpo", "Sentarse en el borde", "Poner los pies en el suelo", "Ponerse de pie"],
+      "tiny": [
+        "Estirar los brazos por encima de la cabeza",
+        "Mover los pies dentro de la manta",
+        "Girar el cuerpo hacia el borde de la cama",
+        "Sentarte en el borde",
+        "Poner los dos pies en el suelo",
+        "Ponerse de pie",
+        "Abrir la persiana"
+      ]
+    }
+  },
+  {
+    "id": "tpl-morning-open-window",
+    "title": "Ventilar la habitación",
+    "category": "morning",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "La ventana está abierta diez minutos y luego cerrada.",
+    "steps": {
+      "broad": ["Abrir la ventana", "Esperar", "Cerrarla"],
+      "medium": ["Abrir la ventana", "Poner un temporizador de 10 minutos", "Poner un aviso para cerrarla"],
+      "tiny": [
+        "Abrir la ventana o la persiana",
+        "Poner un temporizador de 10 minutos",
+        "Salir de la habitación mientras se ventila",
+        "Volver cuando suene",
+        "Cerrar la ventana",
+        "Mirar si hace falta apagar la calefacción"
+      ]
+    }
+  },
+  {
+    "id": "tpl-evening-prep-tomorrow",
+    "title": "Preparar el primer paso de mañana",
+    "category": "evening",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "El primer paso de mañana está escrito y la ropa está preparada.",
+    "steps": {
+      "broad": ["Elegir la primera tarea", "Escribir el primer paso", "Preparar la ropa"],
+      "medium": ["Abrir la agenda", "Elegir una sola tarea", "Escribir su primer paso", "Preparar la ropa en una silla"],
+      "tiny": [
+        "Abrir la agenda o la aplicación",
+        "Elegir una sola tarea para mañana",
+        "Escribir su primer paso en una nota",
+        "Comprobar que el paso dura menos de dos minutos",
+        "Coger la ropa de mañana",
+        "Dejarla en una silla",
+        "Cerrar la aplicación"
+      ]
+    }
+  },
+  {
+    "id": "tpl-sensory-breathe",
+    "title": "Respirar despacio cinco veces",
+    "category": "sensory",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 5,
+    "doneWhen": "Has hecho cinco respiraciones lentas.",
+    "steps": {
+      "broad": ["Sentarse", "Respirar cinco veces", "Levantarse si quieres"],
+      "medium": ["Sentarte con los pies en el suelo", "Sacar el aire despacio", "Meter el aire despacio", "Hacerlo cinco veces", "Mirar cómo estás"],
+      "tiny": [
+        "Sentarte con los pies en el suelo",
+        "Apoyar las manos en las piernas",
+        "Sacar el aire por la boca despacio",
+        "Meter el aire por la nariz despacio",
+        "Repetir cuatro veces más",
+        "Mover los hombros una vez",
+        "Decidir si te levantas o te quedas"
+      ]
+    }
+  },
+  {
+    "id": "tpl-sensory-quiet-corner",
+    "title": "Ir a un rincón tranquilo",
+    "category": "sensory",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 15,
+    "doneWhen": "Has estado quince minutos en un sitio con menos luz y menos ruido.",
+    "steps": {
+      "broad": ["Elegir el sitio", "Bajar el estímulo", "Quedarte un rato"],
+      "medium": ["Ir a otra habitación", "Bajar la luz", "Poner los auriculares", "Sentarte", "Quedarte quince minutos"],
+      "tiny": [
+        "Ir a la habitación con menos ruido",
+        "Cerrar la puerta",
+        "Bajar la luz o cerrar la persiana",
+        "Poner los auriculares sin sonido",
+        "Sentarte en una silla o en el suelo",
+        "Dejar el móvil boca abajo",
+        "Quedarte quince minutos sin tarea"
+      ]
+    }
+  },
+  {
+    "id": "tpl-rest-nap",
+    "title": "Descansar veinte minutos",
+    "category": "evening",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 20,
+    "doneWhen": "Han pasado veinte minutos y has levantado la cabeza.",
+    "steps": {
+      "broad": ["Poner el temporizador", "Tumbarse", "Levantarse al sonar"],
+      "medium": ["Poner un temporizador de 20 minutos", "Tumbarse", "Cerrar los ojos", "Levantarse al sonar", "Beber agua"],
+      "tiny": [
+        "Poner un temporizador de 20 minutos",
+        "Tumbarse o recostarse",
+        "Cerrar los ojos",
+        "Dejar el móvil fuera del alcance",
+        "Esperar sin hacer ninguna tarea",
+        "Levantarse cuando suene",
+        "Beber agua"
+      ]
+    }
+  },
+  {
+    "id": "tpl-work-open-document",
+    "title": "Abrir el documento y empezar",
+    "category": "work",
+    "tags": { "energy": "medium", "sensory": "low" },
+    "estimateMin": 20,
+    "doneWhen": "El documento está abierto con al menos una frase escrita.",
+    "steps": {
+      "broad": ["Abrir el documento", "Escribir una frase", "Dejarlo abierto"],
+      "medium": ["Poner el móvil fuera de la vista", "Abrir el documento", "Escribir el título", "Escribir una frase", "Dejarlo abierto"],
+      "tiny": [
+        "Poner el móvil boca abajo en otra parte",
+        "Abrir el documento",
+        "Escribir el título",
+        "Escribir una frase mala a propósito",
+        "Leer la frase una vez",
+        "Dejar el documento abierto",
+        "Anotar dónde lo dejas"
+      ]
+    }
+  },
+  {
+    "id": "tpl-work-end-of-day",
+    "title": "Cerrar el trabajo por hoy",
+    "category": "work",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 15,
+    "doneWhen": "Lo que estabas haciendo está guardado y el primer paso de mañana está escrito.",
+    "steps": {
+      "broad": ["Guardar todo", "Anotar dónde lo dejas", "Cerrar"],
+      "medium": ["Guardar el documento", "Escribir dónde lo dejas", "Cerrar las pestañas", "Escribir el primer paso de mañana"],
+      "tiny": [
+        "Guardar el documento",
+        "Escribir en una nota dónde lo dejas",
+        "Cerrar las pestañas de trabajo",
+        "Escribir el primer paso de mañana",
+        "Comprobar que has guardado",
+        "Cerrar el ordenador",
+        "Levantarte de la silla"
+      ]
+    }
+  },
+  {
+    "id": "tpl-appointments-confirm",
+    "title": "Confirmar una cita",
+    "category": "appointments",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "La cita está confirmada y la hora anotada.",
+    "steps": {
+      "broad": ["Abrir el mensaje", "Confirmar", "Anotar la hora"],
+      "medium": ["Abrir el mensaje o la llamada", "Enviar la confirmación", "Escribir la hora y el lugar", "Ponerlo en la agenda"],
+      "tiny": [
+        "Abrir el mensaje de la cita",
+        "Escribir una línea de confirmación",
+        "Enviarla",
+        "Escribir la hora y el lugar en una nota",
+        "Poner la fecha en la agenda",
+        "Mirar cuánto se tarda en llegar",
+        "Cerrar la aplicación"
+      ]
+    }
+  }
+]

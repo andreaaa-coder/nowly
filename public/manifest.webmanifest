@@ -1,0 +1,70 @@
+{
+  "name": "Nowly — planificación diaria con apoyo",
+  "short_name": "Nowly",
+  "id": "/now",
+  "lang": "es",
+  "dir": "ltr",
+  "description": "Planificador diario para personas autistas y con TDAH: vista Ahora/Siguiente, pasos pequeños, rutinas, biblioteca de plantillas y ajustes sensoriales.",
+  "start_url": "/now",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
+  "orientation": "portrait",
+  "background_color": "#f6f3ec",
+  "theme_color": "#f6f3ec",
+  "categories": [
+    "productivity",
+    "health",
+    "lifestyle"
+  ],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Capturar una nota",
+      "short_name": "Capturar",
+      "url": "/capture",
+      "description": "Escribir una nota en la bandeja de entrada"
+    },
+    {
+      "name": "Ver Ahora",
+      "short_name": "Ahora",
+      "url": "/now",
+      "description": "Ver el bloque actual y el siguiente"
+    }
+  ]
+}

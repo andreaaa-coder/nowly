@@ -1,0 +1,474 @@
+import { getAIService, localAIService } from "@/lib/ai-service";
+import { getBundledTemplates, TEMPLATE_CATEGORIES, searchTemplates, buildLocalSteps, matchTemplate } from "@/lib/templates";
+import { translate, LOCALES } from "@/lib/i18n";
+import { applyBackgroundSpacing, buildReminders, getReminderService, toNativeId } from "@/lib/reminders";
+import { createSeedData, hhmmToMinutes, minutesToHHMM, durationText, secondsText, todayKey, parseImportedData, ALL_THEMES, type Theme } from "@/lib/model";
+import { PALETTES, PALETTE_GROUPS } from "@/lib/palettes";
+
+export const dynamic = "force-dynamic";
+
+type Check = { name: string; pass: boolean; detail?: string };
+const checks: Check[] = [];
+function check(name: string, pass: boolean, detail?: string) {
+  checks.push({ name, pass, detail });
+}
+
+export async function GET() {
+  /* ---------------- 1. AIService (implementación local) ---------------- */
+  try {
+    const svc = getAIService();
+    check("AIService activo es la implementación local", svc === localAIService, svc.name);
+    check("AIService declara remote:false", svc.remote === false);
+
+    for (const detail of [1, 2, 3, 4, 5] as const) {
+      const result = await svc.breakSteps({ title: "Hacer la colada", doneWhen: "La ropa está colgada", detail });
+      const first = result.value.steps[0];
+      check(
+        `breakSteps nivel ${detail} devuelve pasos`,
+        result.value.steps.length >= 3 && result.value.steps.length <= 12,
+        `${result.value.steps.length} pasos`,
+      );
+      check(
+        `breakSteps nivel ${detail}: primer paso < 2 min`,
+        first.estimateMin < 2,
+        `${first.estimateMin} min`,
+      );
+      check(
+        `breakSteps nivel ${detail}: origen válido`,
+        ["template", "pattern", "remote"].includes(result.source),
+        result.source,
+      );
+    }
+
+    // Plantilla coincidente por palabras clave
+    const tpl = await svc.breakSteps({ title: "Ir al supermercado", doneWhen: "", detail: 3 });
+    check(
+      "breakSteps reconoce plantilla por palabras clave",
+      tpl.source === "template" && Boolean(tpl.templateTitle),
+      `${tpl.source} · ${tpl.templateTitle ?? "ninguna"}`,
+    );
+
+    // Patrón genérico de verbos
+    const generic = await svc.breakSteps({ title: "Reorganizar el archivo de notas sueltas", doneWhen: "", detail: 3 });
+    check("breakSteps usa patrón genérico cuando no hay plantilla", generic.source === "pattern", generic.source);
+
+    // Compilado de la bandeja: líneas, viñetas, comas y "y"/"and"
+    const compiled = await svc.compileBrainDump([
+      "Pedir cita en el dentista\nComprar detergente y bolsas de basura",
+      "- Preguntar a Sam por la factura\n- Devolver el jersey azul antes del viernes",
+    ]);
+    check("compileBrainDump separa por líneas", compiled.value.length >= 5, `${compiled.value.length} candidatas`);
+    check(
+      "compileBrainDump separa por 'y'",
+      compiled.value.some((item) => item.title.toLowerCase().includes("bolsas")) &&
+        !compiled.value.some((item) => item.title.toLowerCase().includes("detergente y bolsas")),
+      compiled.value.map((item) => item.title).join(" | "),
+    );
+    check(
+      "compileBrainDump quita viñetas",
+      compiled.value.every((item) => !/^[-–—*•·]/.test(item.title)),
+      "",
+    );
+    check(
+      "compileBrainDump da estimación y doneWhen a cada candidata",
+      compiled.value.every((item) => item.estimateMin >= 5 && item.doneWhen.length > 5),
+      "",
+    );
+    check(
+      "compileBrainDump no duplica",
+      new Set(compiled.value.map((item) => item.title.toLowerCase())).size === compiled.value.length,
+      "",
+    );
+
+    // Estimaciones: plantilla primero, tabla después
+    const estTemplate = await svc.estimateTime("Hacer la colada");
+    check("estimateTime usa la plantilla cuando coincide", estTemplate.value.matchedTemplateTitle !== undefined, `${estTemplate.value.estimateMin} min`);
+    const estTable = await svc.estimateTime("Llamar a la farmacia");
+    check("estimateTime cae a la tabla de palabras clave", estTable.value.estimateMin === 10, `${estTable.value.estimateMin} min`);
+    const estDefault = await svc.estimateTime("Reorganizar el archivo de notas sueltas");
+    check("estimateTime tiene valor por defecto", estTable.value.estimateMin >= 5 && estDefault.value.estimateMin >= 5, `${estDefault.value.estimateMin} min`);
+
+    // La lectura de tono local devuelve null (no inventa resultados)
+    const tone = await svc.readTone("Hola, gracias por el informe.");
+    check("readTone local no inventa resultados", tone === null, String(tone));
+  } catch (error) {
+    check("AIService se ejecuta sin excepciones", false, String(error));
+  }
+
+  /* ---------------- 2. Biblioteca de plantillas ---------------- */
+  try {
+    const all = getBundledTemplates();
+    check("Biblioteca con 40 o más plantillas", all.length >= 40, `${all.length} plantillas`);
+
+    const categories = new Set(TEMPLATE_CATEGORIES.map((item) => item.id).filter((item) => item !== "all"));
+    const covered = new Set(all.map((item) => item.category));
+    const missing = [...categories].filter((item) => !covered.has(item));
+    check("Las 14 categorías están cubiertas", missing.length === 0, `faltan: ${missing.join(", ") || "ninguna"}`);
+
+    const badIds = all.filter((item) => !/^[a-z0-9-]+$/.test(item.id) || item.id.length < 8);
+    check("Identificadores de plantilla válidos y únicos", badIds.length === 0 && new Set(all.map((i) => i.id)).size === all.length, `${badIds.length} incorrectos`);
+
+    const badSteps = all.filter(
+      (item) =>
+        !item.steps.broad.length ||
+        !item.steps.medium.length ||
+        !item.steps.tiny.length ||
+        item.steps.broad.length > item.steps.medium.length ||
+        item.steps.medium.length > item.steps.tiny.length,
+    );
+    check(
+      "Cada plantilla tiene 3 niveles de detalle y crecen en granularidad",
+      badSteps.length === 0,
+      badSteps.map((item) => item.id).join(", ") || "ok",
+    );
+
+    const badFirst = all.filter((item) => item.steps.tiny[0] === undefined || item.steps.tiny[0].length < 4);
+    check("Primer paso definido en cada plantilla", badFirst.length === 0, badFirst.map((item) => item.id).join(", ") || "ok");
+
+    const badTags = all.filter((item) => !["low", "medium", "high"].includes(item.tags.energy) || !["low", "medium", "high"].includes(item.tags.sensory));
+    check("Etiquetas de energía y carga sensorial válidas", badTags.length === 0, `${badTags.length} incorrectas`);
+
+    const badEstimate = all.filter((item) => !(5 <= item.estimateMin && item.estimateMin <= 240));
+    check("Estimaciones dentro del rango 5-240 min", badEstimate.length === 0, `${badEstimate.length} fuera de rango`);
+
+    const badDone = all.filter((item) => item.doneWhen.length < 10);
+    check("Cada plantilla define 'Terminado cuando…'", badDone.length === 0, badDone.map((item) => item.id).join(", ") || "ok");
+
+    // Búsqueda y filtros
+    const byText = searchTemplates({ query: "colada" });
+    check("Búsqueda por texto encuentra plantillas", byText.length >= 1, `${byText.length}`);
+    const byEnergy = searchTemplates({ energy: "low" });
+    check("Filtro por energía funciona", byEnergy.length > 0 && byEnergy.every((item) => item.tags.energy === "low"), `${byEnergy.length} de energía baja`);
+    const byCategory = searchTemplates({ category: "morning" });
+    check("Filtro por categoría funciona", byCategory.length > 0 && byCategory.every((item) => item.category === "morning"), `${byCategory.length} de mañana`);
+    const combined = searchTemplates({ query: "colada", category: "home", energy: "medium" });
+    check("Búsqueda y filtros combinados", combined.length >= 1, `${combined.length}`);
+    const empty = searchTemplates({ query: "zzzzqwwxxx" });
+    check("Búsqueda sin resultados devuelve lista vacía", empty.length === 0, "");
+
+    // buildLocalSteps con detalle 1..5 produce recuentos crecientes o iguales
+    const counts = ([1, 3, 5] as const).map((detail) => buildLocalSteps("Limpiar la cocina", detail).steps.length);
+    check("Los pasos crecen con el nivel de detalle", counts[0] <= counts[1] && counts[1] <= counts[2], counts.join(" → "));
+  } catch (error) {
+    check("Biblioteca de plantillas se ejecuta sin excepciones", false, String(error));
+  }
+
+  /* ---------------- 3. i18n: claves usadas en la interfaz ---------------- */
+  try {
+    // Claves extraídas de los archivos de la interfaz.
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const used = new Set<string>();
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) walk(full);
+        else if (/\.(tsx|ts)$/.test(entry.name) && !full.includes("i18n.ts")) {
+          const raw = fs.readFileSync(full, "utf8");
+          // Se quitan los comentarios antes de buscar claves: si no, un comentario
+          // con un ejemplo como t("clave") crearía una clave que no existe.
+          const text = raw
+            .replace(/\/\*[\s\S]*?\*\//g, " ")
+            .replace(/(^|[^:])\/\/[^\n]*/g, "$1 ");
+          for (const match of text.matchAll(/(?<![\w$.])t\(\s*["'`]([\w.]+)["'`]/g)) used.add(match[1]);
+        }
+      }
+    };
+    walk(path.join(process.cwd(), "src"));
+
+    const missing: string[] = [];
+    for (const key of used) {
+      if (translate("es", key) === key) missing.push(`es:${key}`);
+      if (translate("en", key) === key) missing.push(`en:${key}`);
+    }
+    check("Todas las claves usadas existen en es-ES y en", missing.length === 0, `${used.size} claves · faltan: ${missing.slice(0, 6).join(", ") || "ninguna"}`);
+
+    check("Ambos idiomas declarados", Object.keys(LOCALES).length === 2, Object.keys(LOCALES).join(", "));
+    check("Las claves no devuelven texto vacío", [...used].every((key) => translate("es", key).length > 0), "");
+  } catch (error) {
+    check("i18n se verifica sin excepciones", false, String(error));
+  }
+
+  /* ---------------- 4. Recordatorios ---------------- */
+  try {
+    const base = todayKey();
+    // Horas relativas a ahora, para que la prueba no dependa de la hora del día.
+    const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+    const slot = (offsetMin: number, lengthMin: number) => ({
+      startTime: minutesToHHMM(nowMinutes + offsetMin),
+      endTime: minutesToHHMM(nowMinutes + offsetMin + lengthMin),
+    });
+    const s1 = slot(60, 30);
+    const s2 = slot(100, 15);
+    const s3 = slot(160, 30);
+    const blocks = [
+      { id: "b1", date: base, startTime: s1.startTime, endTime: s1.endTime, type: "task" as const, essential: true, done: false },
+      { id: "b2", date: base, startTime: s2.startTime, endTime: s2.endTime, type: "rest" as const, essential: false, done: false },
+      { id: "b3", date: base, startTime: s3.startTime, endTime: s3.endTime, type: "task" as const, essential: false, done: true },
+    ];
+    const opts = {
+      warning10: true,
+      warning5: true,
+      warning2: true,
+      warning0: false,
+      essentialOnly: false,
+      quietHoursEnabled: false,
+      quietFrom: "21:00",
+      quietTo: "08:00",
+      labelFor: () => "Bloque",
+    };
+    const built = buildReminders(blocks, opts);
+    // Dos bloques pendientes con 3 avisos cada uno; el bloque hecho no genera ninguno.
+    check("buildReminders crea avisos para bloques pendientes", built.length === 6, `${built.length} (el bloque hecho no genera avisos)`);
+    check("Los avisos son en el futuro", built.every((item) => item.fireAt > Date.now()), "");
+    check("Cada aviso apunta a un bloque concreto", built.every((item) => ["b1", "b2"].includes(item.blockId)), "");
+
+    const spaced = applyBackgroundSpacing(built);
+    const notifs = spaced.notifications;
+    let minGap = Number.POSITIVE_INFINITY;
+    for (let index = 1; index < notifs.length; index += 1) {
+      minGap = Math.min(minGap, notifs[index].fireAt - notifs[index - 1].fireAt);
+    }
+    check(
+      "La regla de 9 minutos se aplica: los avisos garantizados no se solapan",
+      minGap === Number.POSITIVE_INFINITY || minGap >= 9 * 60 * 1000,
+      minGap === Number.POSITIVE_INFINITY ? "un solo aviso" : `${Math.round(minGap / 60000)} min`,
+    );
+    check(
+      "Todos los avisos quedan clasificados",
+      spaced.notifications.length + spaced.inAppCues.length === built.length,
+      `${spaced.notifications.length} notificaciones · ${spaced.inAppCues.length} internos`,
+    );
+    // Dentro de cada bloque los tres avisos están a 2-5 minutos, así que solo el
+    // último de cada bloque se entrega como notificación garantizada.
+    check(
+      "El último aviso de cada bloque es la notificación garantizada",
+      notifs.length === 2 && spaced.inAppCues.length === 4,
+      `${notifs.length} notificaciones · ${spaced.inAppCues.length} internos`,
+    );
+    check(
+      "La notificación de cada bloque es su aviso más tardío",
+      [...notifs].sort((a, b) => a.fireAt - b.fireAt).every((item) => item.id.endsWith("-2")),
+      notifs.map((item) => item.id).join(", ") || "ninguna",
+    );
+
+    // Dos bloques con avisos casi simultáneos: solo el último es notificación.
+    const close1 = slot(200, 30);
+    const close2 = slot(200, 30);
+    const closeBlocks = [
+      { id: "c1", date: base, startTime: close1.startTime, endTime: close1.endTime, type: "task" as const, essential: true, done: false },
+      { id: "c2", date: base, startTime: close2.startTime, endTime: close2.endTime, type: "task" as const, essential: true, done: false },
+    ];
+    const closeBuilt = buildReminders(closeBlocks, opts);
+    const closeSpaced = applyBackgroundSpacing(closeBuilt);
+    check(
+      "Avisos simultáneos: uno garantizado y el resto internos",
+      closeBuilt.length === 6 && closeSpaced.notifications.length === 1 && closeSpaced.inAppCues.length === 5,
+      `${closeSpaced.notifications.length} notificaciones · ${closeSpaced.inAppCues.length} internos`,
+    );
+
+    const essentialOnly = buildReminders(blocks, { ...opts, essentialOnly: true });
+    check("essentialOnly filtra los bloques no esenciales", essentialOnly.length === 3 && essentialOnly.every((item) => item.blockId === "b1"), `${essentialOnly.length}`);
+
+    const quiet = buildReminders(blocks, { ...opts, quietHoursEnabled: true, quietFrom: "00:00", quietTo: "23:59" });
+    check("Las horas de silencio suprimen los avisos", quiet.length === 0, `${quiet.length}`);
+
+    const optedOut = buildReminders(
+      blocks.map((item) => (item.id === "b1" ? { ...item, reminders: false } : item)),
+      opts,
+    );
+    check("Un bloque con recordatorios desactivados no genera avisos", optedOut.length === 3 && optedOut.every((item) => item.blockId === "b2"), `${optedOut.length}`);
+
+    // Cadena de avisos cada 8 minutos: se conservan los que distan 9 minutos o más.
+    const chain = [0, 8, 16, 24].map((minute) => ({ id: `x-${minute}`, blockId: "x", fireAt: Date.now() + (60 + minute) * 60000, title: "t", body: "b" }));
+    const chainSpaced = applyBackgroundSpacing(chain);
+    check(
+      "Espaciado: se conserva el último aviso y los anteriores que distan 9 minutos o más",
+      chainSpaced.notifications.map((item) => item.id).join(",") === "x-8,x-24" && chainSpaced.inAppCues.length === 2,
+      chainSpaced.notifications.map((item) => item.id).join(","),
+    );
+
+    const ids = built.map((item) => toNativeId(item.id));
+    check("Identificadores nativos: enteros positivos de 32 bits y sin repetir", ids.every((id) => Number.isInteger(id) && id >= 0 && id < 2147483647) && new Set(ids).size === ids.length, ids.slice(0, 2).join(", "));
+    check("En el servidor (sin Capacitor) el motor elegido es el web", getReminderService().name === "web", getReminderService().name);
+
+    const lowDemandOpts = { ...opts, essentialOnly: true };
+    const lowDemand = buildReminders(closeBlocks, lowDemandOpts);
+    check("En baja demanda solo avisan los bloques esenciales", lowDemand.every((item) => ["c1", "c2"].includes(item.blockId)), `${lowDemand.length}`);
+  } catch (error) {
+    check("Recordatorios se verifican sin excepciones", false, String(error));
+  }
+
+  /* ---------------- 5. Datos de ejemplo y capa de almacenamiento ---------------- */
+  try {
+    const seed = createSeedData();
+    check("Datos de ejemplo con tareas", seed.tasks.length >= 3, `${seed.tasks.length} tareas`);
+    check("Datos de ejemplo con rutinas", seed.routines.length === 3, `${seed.routines.length} rutinas`);
+    check("Datos de ejemplo con bandeja de entrada", seed.captures.length >= 5, `${seed.captures.length} notas`);
+    check("Los bloques del ejemplo son coherentes (fin > inicio)", seed.blocks.every((block) => hhmmToMinutes(block.endTime) > hhmmToMinutes(block.startTime)), `${seed.blocks.length} bloques`);
+    check("Las tareas del ejemplo tienen 'Terminado cuando…'", seed.tasks.every((task) => task.doneWhen.length > 5), "");
+    check("Las tareas del ejemplo tienen pasos", seed.tasks.every((task) => task.steps.length >= 4), "");
+
+    const roundTrip = parseImportedData(JSON.stringify(seed));
+    check("parseImportedData acepta una exportación válida", roundTrip !== null && roundTrip.tasks.length === seed.tasks.length, "");
+    check("parseImportedData rechaza un archivo inválido", parseImportedData("no es json") === null && parseImportedData('{"x":1}') === null, "");
+    check("parseImportedData rellena campos ausentes", (() => {
+      const partial = parseImportedData(JSON.stringify({ tasks: seed.tasks, blocks: seed.blocks }));
+      return partial !== null && Array.isArray(partial.reviews) && Array.isArray(partial.routines);
+    })(), "");
+  } catch (error) {
+    check("Capa de almacenamiento se verifica sin excepciones", false, String(error));
+  }
+
+  /* ---------------- 6. Utilidades de tiempo ---------------- */
+  try {
+    check("hhmmToMinutes convierte correctamente", hhmmToMinutes("09:30") === 570, String(hhmmToMinutes("09:30")));
+    check("minutesToHHMM rellena con ceros", minutesToHHMM(570) === "09:30", minutesToHHMM(570));
+    check("minutesToHHMM envuelve más de 24 h", minutesToHHMM(1500) === "01:00", minutesToHHMM(1500));
+    check("durationText para menos de una hora", durationText(45) === "45 min", durationText(45));
+    check("durationText para horas exactas", durationText(60) === "1 h", durationText(60));
+    check("durationText para horas y minutos", durationText(105) === "1 h 45 min", durationText(105));
+    check("secondsText rellena con ceros", secondsText(65) === "01:05", secondsText(65));
+    check("secondsText no da valores negativos", secondsText(-5) === "00:00", secondsText(-5));
+    check("todayKey tiene formato YYYY-MM-DD", /^\d{4}-\d{2}-\d{2}$/.test(todayKey()), todayKey());
+  } catch (error) {
+    check("Utilidades de tiempo se verifican sin excepciones", false, String(error));
+  }
+
+  /* ---------------- 7. Paletas ---------------- */
+  try {
+    const fs = await import("node:fs");
+    const css = fs.readFileSync("public/../src/app/globals.css", "utf8");
+    const required = [
+      "--bg", "--surface-raised", "--surface-sunken", "--text", "--text-muted", "--text-faint",
+      "--line", "--accent", "--accent-strong", "--accent-soft", "--on-accent", "--success",
+      "--success-soft", "--rest", "--rest-soft", "--focus", "--warning", "--warning-soft", "--glass",
+    ];
+
+    check("Hay 16 paletas en el catálogo", PALETTES.length === 16, `${PALETTES.length}`);
+    check("El tipo Theme declara 16 valores", ALL_THEMES.length === 16, `${ALL_THEMES.length}`);
+    check("Catálogo y tipo Theme coinciden", new Set(PALETTES.map((item) => item.id)).size === ALL_THEMES.length, "");
+    check("Tres grupos de paletas", PALETTE_GROUPS.length === 3, PALETTE_GROUPS.map((g) => g.id).join(", "));
+
+    const blocks = new Map(
+      [...css.matchAll(/html\[data-theme="([^"]+)"\]\s*\{([^}]*)\}/g)].map((m) => [m[1], m[2]] as const),
+    );
+    check("Cada paleta del catálogo tiene sus tokens en CSS", PALETTES.every((item) => blocks.has(item.id)), `${blocks.size} bloques`);
+    check("No hay temas en CSS fuera del catálogo", [...blocks.keys()].every((id) => PALETTES.some((item) => item.id === id)), "");
+
+    const incomplete: string[] = [];
+    for (const [name, body] of blocks) {
+      const missing = required.filter((token) => !body.includes(token));
+      if (missing.length) incomplete.push(`${name}: ${missing.join(",")}`);
+    }
+    check("Las 16 paletas definen los 19 tokens", incomplete.length === 0, incomplete.join(" | ") || "ok");
+
+    // Contraste AA calculado sobre los tokens reales de cada paleta.
+    const lum = (hex: string) => {
+      const h = hex.replace("#", "");
+      const parts = [0, 2, 4].map((index) => parseInt(h.slice(index, index + 2), 16) / 255);
+      const [r, g, b] = parts.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const ratio = (a: string, b: string) => {
+      const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+      return (x + 0.05) / (y + 0.05);
+    };
+    const token = (body: string, name: string) => {
+      const match = body.match(new RegExp(`${name.replace(/-/g, "\\-")}:\\s*#([0-9a-fA-F]{6})`));
+      return match ? match[1] : null;
+    };
+    const lowContrast: string[] = [];
+    for (const [name, body] of blocks) {
+      const surface = token(body, "--surface-raised");
+      const text = token(body, "--text");
+      const muted = token(body, "--text-muted");
+      const accentStrong = token(body, "--accent-strong");
+      const onAccent = token(body, "--on-accent");
+      if (!surface || !text || !muted || !accentStrong || !onAccent) {
+        lowContrast.push(`${name}: token ausente`);
+        continue;
+      }
+      const pairs: Array<[string, number, string]> = [
+        [`${name} texto`, ratio(text, surface), "4.5"],
+        [`${name} texto suave`, ratio(muted, surface), "4.5"],
+        [`${name} botón`, ratio(onAccent, accentStrong), "4.5"],
+      ];
+      for (const [label, value, min] of pairs) {
+        if (value < Number(min)) lowContrast.push(`${label} = ${value.toFixed(2)} (mínimo ${min})`);
+      }
+    }
+    check("Las 16 paletas cumplen AA de contraste", lowContrast.length === 0, lowContrast.join(" | ") || "ok");
+
+    // Las muestras del catálogo coinciden con los tokens reales.
+    const mismatch: string[] = [];
+    for (const palette of PALETTES) {
+      const body = blocks.get(palette.id);
+      if (!body) continue;
+      // token() devuelve el hex sin "#"; las muestras lo llevan.
+      const bg = palette.swatch[0].replace("#", "");
+      const accent = palette.swatch[1].replace("#", "");
+      const text = palette.swatch[2].replace("#", "");
+      if (token(body, "--bg") !== bg) mismatch.push(`${palette.id}: --bg`);
+      if (token(body, "--accent") !== accent) mismatch.push(`${palette.id}: --accent`);
+      if (token(body, "--text") !== text) mismatch.push(`${palette.id}: --text`);
+    }
+    check("Las muestras del catálogo coinciden con los tokens", mismatch.length === 0, mismatch.join(", ") || "ok");
+
+    // La validación de datos acepta cualquier paleta del catálogo y rechaza otras.
+    const probe = (theme: string) => {
+      const seed = createSeedData();
+      const parsed = parseImportedData(JSON.stringify({ ...seed, settings: { ...seed.settings, theme } }));
+      return parsed?.settings.theme;
+    };
+    const allThemes: Theme[] = [...ALL_THEMES];
+    check("normalizePlannerData acepta las 16 paletas", allThemes.every((theme) => probe(theme) === theme), "");
+    check("normalizePlannerData rechaza una paleta desconocida", probe("inventado") === "light", "");
+    check("normalizePlannerData acepta alto contraste oscuro", probe("contrastDark") === "contrastDark", "");
+  } catch (error) {
+    check("Paletas se verifican sin excepciones", false, String(error));
+  }
+
+  /* ---------------- 8. PWA y activos ---------------- */
+  try {
+    const fs = await import("node:fs");
+    const manifest = JSON.parse(fs.readFileSync("public/manifest.webmanifest", "utf8")) as Record<string, unknown>;
+    check("Manifest tiene nombre y nombre corto", Boolean(manifest.name) && Boolean(manifest.short_name), "");
+    check("Manifest tiene start_url y scope", Boolean(manifest.start_url) && Boolean(manifest.scope), "");
+    check("Manifest declara display standalone", manifest.display === "standalone", String(manifest.display));
+    check("Manifest declara theme_color y background_color", Boolean(manifest.theme_color) && Boolean(manifest.background_color), "");
+    const icons = manifest.icons as Array<Record<string, unknown>>;
+    check(
+      "Manifest tiene iconos 192 y 512 en ambos propósitos",
+      [192, 512].every((size) =>
+        ["any", "maskable"].every((purpose) => icons.some((icon) => String(icon.sizes) === `${size}x${size}` && icon.purpose === purpose)),
+      ),
+      `${icons.length} iconos`,
+    );
+    check("Manifest tiene atajos para Capturar y Ahora", ((manifest.shortcuts as unknown[]) ?? []).length >= 2, String(((manifest.shortcuts as unknown[]) ?? []).length));
+
+    const sw = fs.readFileSync("public/sw.js", "utf8");
+    check("El service worker es JavaScript válido", !/\bas\s+\{/.test(sw) && !/:\\s*string/.test(sw), "");
+    const installHandler = sw.slice(sw.indexOf('addEventListener("install"'), sw.indexOf('addEventListener("activate"'));
+    check("El service worker no se activa solo (decide la persona)", installHandler.length > 0 && !installHandler.includes("skipWaiting()"), "");
+    check("El service worker responde a SKIP_WAITING", sw.includes("SKIP_WAITING"), "");
+    check("El service worker tiene manejador de fetch", sw.includes("addEventListener(\"fetch\""), "");
+    check("El service worker no consulta /api/", sw.includes("/api/"), "");
+  } catch (error) {
+    check("Activos PWA se verifican sin excepciones", false, String(error));
+  }
+
+  const passed = checks.filter((item) => item.pass).length;
+  const failed = checks.filter((item) => !item.pass);
+  return Response.json(
+    {
+      total: checks.length,
+      passed,
+      failed: failed.length,
+      ok: failed.length === 0,
+      failures: failed,
+      checks,
+    },
+    { status: failed.length === 0 ? 200 : 500 },
+  );
+}

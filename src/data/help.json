@@ -1,0 +1,91 @@
+{
+  "note": "Contenido del centro de ayuda. Texto literal y corto. Sin términos técnicos.",
+  "quickStart": [
+    {
+      "step": 1,
+      "es": { "title": "Mira la pantalla Ahora", "body": "En Ahora hay una sola cosa: el bloque que toca ahora o el siguiente. Ahí está el botón grande de Empezar." },
+      "en": { "title": "Look at the Now screen", "body": "Now shows one thing only: the block that is due now or the next one. The big Start button is there." }
+    },
+    {
+      "step": 2,
+      "es": { "title": "Empieza y marca hecho", "body": "Pulsa Empezar cuando vayas a hacer algo. Pulsa Hecho cuando termines. No hay prisa ni cuenta atrás agresiva." },
+      "en": { "title": "Start and mark done", "body": "Tap Start when you begin something. Tap Done when you finish. There is no rush and no aggressive countdown." }
+    },
+    {
+      "step": 3,
+      "es": { "title": "Si te bloqueas, usa tres opciones", "body": "Pulsa “Estoy bloqueado/a”. Solo hay tres opciones: versión de 2 minutos, dividir en pasos o mover a Más tarde. Todas se pueden deshacer." },
+      "en": { "title": "If you are stuck, use three options", "body": "Tap “I am stuck”. There are only three options: a 2-minute version, split into steps, or move to Later. All of them can be undone." }
+    },
+    {
+      "step": 4,
+      "es": { "title": "Captura lo que se te olvida", "body": "El botón de Capturar está siempre en la misma esquina. Escribe una frase. Va a la bandeja de entrada y se ordena más tarde." },
+      "en": { "title": "Capture what you might forget", "body": "The Capture button stays in the same corner. Write one sentence. It goes to the inbox and you sort it later." }
+    },
+    {
+      "step": 5,
+      "es": { "title": "Cambia lo que no te sienta bien", "body": "En Ajustes puedes cambiar la paleta, el movimiento, el tamaño del texto, el idioma y los avisos. Cada opción es independiente." },
+      "en": { "title": "Change what does not feel right", "body": "In Settings you can change the palette, motion, text size, language and reminders. Every option is independent." }
+    }
+  ],
+  "screens": [
+    {
+      "screen": "now",
+      "es": { "whatIs": "La pantalla de una sola tarea. Muestra lo que toca ahora y lo que viene después.", "whatCan": "Empezar o marcar hecho, pedir una versión de 2 minutos, dividir en pasos o mover el bloque a Más tarde." },
+      "en": { "whatIs": "The one-task screen. It shows what is due now and what comes after.", "whatCan": "Start or mark done, ask for a 2-minute version, split into steps, or move the block to Later." }
+    },
+    {
+      "screen": "today",
+      "es": { "whatIs": "El día completo en una línea vertical de bloques con horas y duración.", "whatCan": "Reordenar bloques, marcar bloques hechos, marcar hasta 3 prioridades y ver los huecos de tiempo libre." },
+      "en": { "whatIs": "The whole day as a vertical line of blocks with times and durations.", "whatCan": "Reorder blocks, mark blocks done, mark up to 3 priorities and see the free-time gaps." }
+    },
+    {
+      "screen": "capture",
+      "es": { "whatIs": "El lugar para vaciar la cabeza sin decidir nada.", "whatCan": "Escribir o dictar notas, ver la bandeja de entrada y compilar el texto en propuestas de tarea." },
+      "en": { "whatIs": "The place to empty your head without deciding anything.", "whatCan": "Type or dictate notes, see the inbox and compile the text into task proposals." }
+    },
+    {
+      "screen": "routines",
+      "es": { "whatIs": "Listas de pasos en un orden fijo que se repiten.", "whatCan": "Crear rutinas, editar sus pasos y empezarlas para añadir sus pasos a hoy." },
+      "en": { "whatIs": "Step lists in a fixed order that repeat.", "whatCan": "Create routines, edit their steps and start them to add their steps to today." }
+    },
+    {
+      "screen": "library",
+      "es": { "whatIs": "Una biblioteca de plantillas listas para usar, que funciona sin conexión.", "whatCan": "Buscar por texto, filtrar por energía y carga sensorial, previsualizar los pasos y usarlas hoy." },
+      "en": { "whatIs": "A library of ready-made templates that works offline.", "whatCan": "Search by text, filter by energy and sensory load, preview the steps and use them today." }
+    },
+    {
+      "screen": "checkin",
+      "es": { "whatIs": "Un registro diario corto sobre energía y carga sensorial.", "whatCan": "Guardar energía, carga sensorial y ánimo opcional, y activar el modo de baja demanda si hace falta." },
+      "en": { "whatIs": "A short daily record about energy and sensory load.", "whatCan": "Save energy, sensory load and optional mood, and turn on low-demand mode if you need it." }
+    },
+    {
+      "screen": "focus",
+      "es": { "whatIs": "Un temporizador flexible sin penalizaciones.", "whatCan": "Elegir 5, 15, 25 o un tiempo propio, pausar, parar cuando quieras y activar el aviso de hiperfoco." },
+      "en": { "whatIs": "A flexible timer with no penalties.", "whatCan": "Choose 5, 15, 25 or a custom length, pause, stop at any time and turn on the hyperfocus check." }
+    },
+    {
+      "screen": "review",
+      "es": { "whatIs": "Una revisión opcional del día.", "whatCan": "Ver lo que hiciste y mover lo pendiente a Más tarde, sin penalización." },
+      "en": { "whatIs": "An optional review of the day.", "whatCan": "See what you did and move what is pending to Later, with no penalty." }
+    },
+    {
+      "screen": "settings",
+      "es": { "whatIs": "Todas las opciones de la aplicación, una por una.", "whatCan": "Cambiar diseño, idioma, sonido, avisos, recordatorios, IA opcional y exportar o borrar tus datos." },
+      "en": { "whatIs": "Every option in the app, one by one.", "whatCan": "Change design, language, sound, cues, reminders, optional AI, and export or delete your data." }
+    }
+  ],
+  "glossary": [
+    { "term": { "es": "Bloque", "en": "Block" }, "definition": { "es": "Una parte del día con hora de inicio, hora de fin y duración. Puede ser una tarea, una rutina, un descanso o tiempo libre.", "en": "A part of the day with a start time, an end time and a duration. It can be a task, a routine, a break or free time." } },
+    { "term": { "es": "Bloque esencial", "en": "Essential block" }, "definition": { "es": "Un bloque que has marcado como imprescindible. Solo estos pueden avisarte en modo de baja demanda.", "en": "A block you marked as must-happen. Only these can cue you in low-demand mode." } },
+    { "term": { "es": "Bandeja de entrada", "en": "Inbox" }, "definition": { "es": "El lugar donde van las notas capturadas hasta que decides qué hacer con ellas.", "en": "Where captured notes wait until you decide what to do with them." } },
+    { "term": { "es": "Compilar", "en": "Compile" }, "definition": { "es": "Separar el texto de la bandeja en propuestas de tarea. Nada se añade sin tu confirmación.", "en": "Split the inbox text into task proposals. Nothing is added without your confirmation." } },
+    { "term": { "es": "Terminado cuando", "en": "Done when" }, "definition": { "es": "Una frase que explica exactamente qué significa que la tarea está acabada.", "en": "A sentence that explains exactly what it means for the task to be finished." } },
+    { "term": { "es": "Nivel de detalle", "en": "Detail level" }, "definition": { "es": "De 1 a 5. Nivel 1 crea pocos pasos amplios. Nivel 5 crea acciones muy pequeñas. El nivel 3 es el valor inicial.", "en": "From 1 to 5. Level 1 creates few broad steps. Level 5 creates very small actions. Level 3 is the default." } },
+    { "term": { "es": "Margen del 25 %", "en": "25% buffer" }, "definition": { "es": "Un cuarto más de tiempo añadido a la estimación de la tarea.", "en": "A quarter more time added to the task estimate." } },
+    { "term": { "es": "Modo de baja demanda", "en": "Low-demand mode" }, "definition": { "es": "Un modo con menos contenido en pantalla y menos avisos. Se activa y se desactiva con un toque.", "en": "A mode with less content on screen and fewer cues. It turns on and off with one tap." } },
+    { "term": { "es": "Más tarde", "en": "Later" }, "definition": { "es": "Lista de tareas que no están en el día de hoy. No son un fallo.", "en": "A list of tasks that are not in today. They are not a failure." } },
+    { "term": { "es": "Tiempo libre", "en": "Free time" }, "definition": { "es": "Un hueco sin tarea asignada. Forma parte del plan.", "en": "A gap with no assigned task. It is part of the plan." } },
+    { "term": { "es": "Carga sensorial", "en": "Sensory load" }, "definition": { "es": "Cuánto ruido, luz o contacto lleva la actividad. Se marca como baja, media o alta.", "en": "How much noise, light or contact an activity carries. Marked low, medium or high." } },
+    { "term": { "es": "Aviso de transición", "en": "Transition warning" }, "definition": { "es": "Un mensaje que aparece antes de que termine un bloque, con los minutos configurados.", "en": "A message shown before a block ends, with the minutes you configured." } }
+  ]
+}

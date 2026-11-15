@@ -1,0 +1,86 @@
+[
+  {
+    "id": "tpl-home-laundry",
+    "title": "Hacer la colada",
+    "category": "home",
+    "tags": { "energy": "medium", "sensory": "medium" },
+    "estimateMin": 20,
+    "doneWhen": "La lavadora está puesta o la ropa está colgada.",
+    "steps": {
+      "broad": ["Juntar la ropa", "Poner la lavadora", "Colgarla"],
+      "medium": ["Juntar la ropa en una cesta", "Poner la lavadora", "Poner un temporizador", "Colgar la ropa"],
+      "tiny": [
+        "Coger la cesta vacía",
+        "Pasar por cada habitación recogiendo ropa",
+        "Poner la cesta junto a la lavadora",
+        "Abrir la lavadora y meter la ropa",
+        "Echar el detergente",
+        "Elegir el programa y darle al botón",
+        "Poner un temporizador de 45 minutos",
+        "Colgar la ropa cuando suene el temporizador"
+      ]
+    }
+  },
+  {
+    "id": "tpl-home-tidy-zone",
+    "title": "Ordenar una zona de la casa",
+    "category": "home",
+    "tags": { "energy": "medium", "sensory": "low" },
+    "estimateMin": 20,
+    "doneWhen": "La zona elegida está despejada y lo demás está en una caja.",
+    "steps": {
+      "broad": ["Elegir una zona", "Recoger", "Limpiar la superficie"],
+      "medium": ["Elegir una sola zona", "Poner un temporizador de 10 minutos", "Recoger lo que sobra", "Limpiar la superficie", "Guardar o dejar la caja a la vista"],
+      "tiny": [
+        "Decir en voz alta qué zona vas a ordenar",
+        "Poner un temporizador de 10 minutos",
+        "Coger una caja para lo que no sé dónde va",
+        "Recoger tres cosas y llevarlas a su sitio",
+        "Recoger tres cosas más",
+        "Pasar el paño por la superficie",
+        "Tirar lo que ha sobrado"
+      ]
+    }
+  },
+  {
+    "id": "tpl-food-simple-dinner",
+    "title": "Preparar una cena sencilla",
+    "category": "cooking",
+    "tags": { "energy": "medium", "sensory": "medium" },
+    "estimateMin": 30,
+    "doneWhen": "La cena está en el plato y lo usado está junto al fregadero.",
+    "steps": {
+      "broad": ["Decidir el menú", "Sacar lo necesario", "Cocinar", "Comer"],
+      "medium": ["Elegir la versión más sencilla", "Sacar los ingredientes", "Preparar el primero", "Cocinar con temporizador", "Comer fuera de la mesa de trabajo"],
+      "tiny": [
+        "Decir en voz alta qué vas a cenar",
+        "Sacar los tres ingredientes que necesitas",
+        "Poner la sartén o la olla al fuego",
+        "Cortar o preparar el primer ingrediente",
+        "Poner un temporizador con el tiempo de cocción",
+        "Servir en un plato",
+        "Llevar el plato a la mesa",
+        "Dejar lo usado junto al fregadero"
+      ]
+    }
+  },
+  {
+    "id": "tpl-food-grocery-list",
+    "title": "Preparar la lista de la compra",
+    "category": "cooking",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "La lista está escrita y está en el móvil o en la nevera.",
+    "steps": {
+      "broad": ["Mirar lo que falta", "Escribir la lista", "Guardarla"],
+      "medium": ["Abrir la nevera", "Anotar lo que falta", "Añadir lo básico", "Guardar la lista donde la veas"],
+      "tiny": [
+        "Abrir la nevera y mirar dentro",
+        "Abrir la despensa",
+        "Escribir en el móvil tres cosas que faltan",
+        "Añadir leche, pan y fruta si faltan",
+        "Guardar la lista en la app o en la puerta de la nevera"
+      ]
+    }
+  }
+]

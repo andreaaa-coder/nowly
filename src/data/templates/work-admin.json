@@ -1,0 +1,89 @@
+[
+  {
+    "id": "tpl-work-start",
+    "title": "Empezar a trabajar o estudiar",
+    "category": "work",
+    "tags": { "energy": "medium", "sensory": "low" },
+    "estimateMin": 35,
+    "doneWhen": "Estás sentado con el documento abierto y has escrito la primera frase.",
+    "steps": {
+      "broad": ["Preparar la mesa", "Abrir solo lo necesario", "Trabajar con temporizador"],
+      "medium": ["Quitar el móvil de la vista", "Abrir solo el documento", "Escribir la primera frase", "Trabajar 25 minutos", "Levantarse y beber agua"],
+      "tiny": [
+        "Poner el móvil boca abajo en otra parte",
+        "Cerrar las pestañas que no uses",
+        "Abrir el documento de trabajo",
+        "Escribir el título",
+        "Escribir una frase mala a propósito",
+        "Poner un temporizador de 25 minutos",
+        "Trabajar hasta que suene",
+        "Levantarse y beber agua"
+      ]
+    }
+  },
+  {
+    "id": "tpl-email-triage",
+    "title": "Revisar los correos pendientes",
+    "category": "email",
+    "tags": { "energy": "medium", "sensory": "low" },
+    "estimateMin": 25,
+    "doneWhen": "Los correos elegidos tienen respuesta enviada y el resto está archivado.",
+    "steps": {
+      "broad": ["Abrir el correo", "Responder lo importante", "Ordenar el resto"],
+      "medium": ["Abrir el correo y cerrar otras pestañas", "Leer los mensajes", "Responder el más corto", "Responder los otros dos", "Archivar lo que no necesita respuesta"],
+      "tiny": [
+        "Poner el móvil en silencio",
+        "Abrir el correo y cerrar las demás pestañas",
+        "Leer el primer correo",
+        "Escribir dos líneas de respuesta",
+        "Enviar esa respuesta",
+        "Responder el siguiente correo",
+        "Archivar lo que no necesita respuesta",
+        "Cerrar el correo"
+      ]
+    }
+  },
+  {
+    "id": "tpl-money-bills",
+    "title": "Revisar y pagar una factura",
+    "category": "money",
+    "tags": { "energy": "high", "sensory": "low" },
+    "estimateMin": 25,
+    "doneWhen": "La factura está pagada o hay una fecha anotada para pagarla.",
+    "steps": {
+      "broad": ["Abrir la factura", "Comprobar el importe", "Pagarla o anotarla"],
+      "medium": ["Abrir la factura y un documento de apoyo", "Comprobar el importe", "Pagarla", "Anotar la fecha", "Guardar el recibo"],
+      "tiny": [
+        "Abrir la factura y dejarla en pantalla",
+        "Abrir la app del banco en otra ventana",
+        "Escribir en un papel el importe exacto",
+        "Copiar el número de cuenta",
+        "Revisar el importe una vez antes de aceptar",
+        "Aceptar el pago",
+        "Hacer una captura o guardar el recibo",
+        "Anotar la fecha del próximo pago"
+      ]
+    }
+  },
+  {
+    "id": "tpl-admin-phone-call",
+    "title": "Hacer una llamada pendiente",
+    "category": "email",
+    "tags": { "energy": "high", "sensory": "high" },
+    "estimateMin": 10,
+    "doneWhen": "La llamada ha terminado y la respuesta está anotada.",
+    "steps": {
+      "broad": ["Preparar la pregunta", "Llamar", "Anotar la respuesta"],
+      "medium": ["Escribir la pregunta", "Buscar el número", "Llamar", "Anotar la respuesta", "Guardar el papel"],
+      "tiny": [
+        "Escribir en un papel la pregunta exacta",
+        "Buscar el número y dejarlo en pantalla",
+        "Respirar una vez de forma lenta",
+        "Pulsar el botón de llamada",
+        "Decir tu nombre y la primera frase",
+        "Anotar la respuesta en el papel",
+        "Guardar el papel donde lo veas"
+      ]
+    }
+  }
+]

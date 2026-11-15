@@ -1,0 +1,22 @@
+# Dependencias
+node_modules/
+
+# Next.js
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Web exportada para Capacitor (se genera con npm run build:web-android)
+dist/
+
+# APK generados
+*.apk
+*.aab
+apk/
+
+# Entorno y sistema
+.env*
+!.env.example
+.DS_Store
+npm-debug.log*
