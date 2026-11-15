@@ -14,6 +14,8 @@ function check(name: string, pass: boolean, detail?: string) {
 }
 
 export async function GET() {
+  // La lista es del módulo: se vacía en cada llamada para no acumular resultados.
+  checks.length = 0;
   /* ---------------- 1. AIService (implementación local) ---------------- */
   try {
     const svc = getAIService();
