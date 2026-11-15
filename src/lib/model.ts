@@ -40,6 +40,7 @@ export const ALL_THEMES: Theme[] = [
   "contrastDark",
 ];
 export type MotionLevel = "off" | "subtle" | "vivo";
+export type IntroMode = "auto" | "animated" | "static" | "none";
 export type Preset = "autism" | "adhd" | "both" | "custom";
 export type TaskStatus = "inbox" | "today" | "doing" | "done" | "later";
 export type StepDetail = 1 | 2 | 3 | 4 | 5;
@@ -222,6 +223,8 @@ export type Settings = {
   textScale: "base" | "large" | "xlarge";
   spacing: "normal" | "spacious";
   motion: MotionLevel;
+  /** Animación del logotipo al abrir: "auto" sigue el nivel de movimiento. */
+  intro: IntroMode;
   ambient: boolean;
   paletteIntensity: "soft" | "medium" | "strong";
   sounds: boolean;
@@ -335,6 +338,7 @@ export const defaultSettings: Settings = {
   textScale: "base",
   spacing: "normal",
   motion: "subtle",
+  intro: "auto",
   ambient: false,
   paletteIntensity: "soft",
   sounds: false,
@@ -723,6 +727,7 @@ export function normalizePlannerData(
   if (typeof legacy?.reducedMotion === "boolean" && raw && !("motion" in raw)) {
     merged.motion = legacy.reducedMotion ? "off" : "subtle";
   }
+  if (!["auto", "animated", "static", "none"].includes(merged.intro)) merged.intro = "auto";
   if (merged.motion !== "off" && merged.motion !== "subtle" && merged.motion !== "vivo") {
     merged.motion = "subtle";
   }

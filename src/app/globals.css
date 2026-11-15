@@ -837,3 +837,16 @@ html[data-motion="vivo"] .skeleton-bit {
 @media (prefers-contrast: more) {
   :root { --border-w: 2px; --line: color-mix(in srgb, var(--text) 45%, var(--bg)); }
 }
+
+/* ============================================================
+   ANIMACIÓN DE ENTRADA (src/components/intro.tsx)
+   El modo lo fija un script en <head> antes de pintar.
+   ============================================================ */
+html[data-intro="skip"] .nowly-intro,
+html[data-intro="done"] .nowly-intro {
+  display: none;
+}
+html:not([data-intro="static"]) .nowly-intro .ni-tile,
+html:not([data-intro="static"]) .nowly-intro .ni-word {
+  opacity: 0;
+}

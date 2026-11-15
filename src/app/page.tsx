@@ -44,7 +44,10 @@ export default function RootPage() {
           <p style={{ marginTop: 8 }}>Cierra la aplicación y vuelve a abrirla.</p>
         </div>
       ) : (
-        <p aria-live="polite">Abriendo Nowly</p>
+        // La animación del logotipo (components/intro.tsx) cubre esta pantalla.
+        <p aria-live="polite" className="sr-only">
+          Abriendo Nowly
+        </p>
       )}
     </main>
   );

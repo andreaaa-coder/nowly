@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { replayIntro } from "@/components/intro";
 import { useRef, useState, type ReactNode } from "react";
 import { usePlanner } from "@/components/planner-provider";
 import { Button, Card, Field, Icon, OptionGroup, ScreenTitle, StepDetailSlider, Toggle } from "@/components/ui";
@@ -202,6 +203,30 @@ export default function SettingsPage() {
             onClick={(event) => celebrate(event.currentTarget, settings.motion)}
           >
             Probar el efecto de terminar
+          </Button>
+        </div>
+        <OptionGroup<Settings["intro"]>
+          label="Al abrir la app"
+          value={settings.intro}
+          onChange={(value) => updateSettings({ intro: value })}
+          options={[
+            { value: "auto", label: "Según el movimiento" },
+            { value: "animated", label: "Logo animado" },
+            { value: "static", label: "Logo quieto" },
+            { value: "none", label: "Nada" },
+          ]}
+        />
+        <p className="hint">
+          Con «Según el movimiento», el logo se anima salvo con «Sin movimiento». La animación dura unos 3 segundos,
+          solo sale al abrir la app y se salta con un toque.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => replayIntro(settings.intro === "static" ? "static" : "animated")}
+          >
+            Ver la animación
           </Button>
         </div>
         <Toggle

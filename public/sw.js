@@ -4,7 +4,7 @@
 //
 // Para publicar una versión nueva del service worker, cambia CACHE (v2, v3…):
 // la app mostrará "Hay una versión nueva disponible" y la persona decide.
-const CACHE = "nowly-v6";
+const CACHE = "nowly-v7";
 const SHELL = [
   "/",
   "/now",

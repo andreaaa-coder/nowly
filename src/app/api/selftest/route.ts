@@ -6,6 +6,8 @@ import { createSeedData, hhmmToMinutes, minutesToHHMM, durationText, secondsText
 import { PALETTES, PALETTE_GROUPS } from "@/lib/palettes";
 import { normalizePlannerData, presetSettings } from "@/lib/model";
 import { PROVIDER_DEFAULTS, detectProvider, openAiBaseUrl } from "@/lib/ai";
+import { INTRO_SCRIPT } from "@/lib/intro-script";
+import { LOCKUP_WIDTH, WORDMARK } from "@/lib/brand";
 import { applyDataAction, buildContext, describeAction, parseReply, quickPrompts, systemPrompt, validateActions } from "@/lib/assistant";
 import {
   SUPPORT_DEFAULTS,
@@ -602,6 +604,39 @@ export async function GET() {
     );
   } catch (error) {
     check("Asistente se verifica sin excepciones", false, String(error));
+  }
+
+  /* ---------------- Animación de entrada ---------------- */
+  try {
+    const introMode = (settings: Record<string, unknown> | null, opts: { seen?: boolean; reduce?: boolean } = {}) => {
+      const attrs: Record<string, string> = {};
+      const session: Record<string, string> = opts.seen ? { "nowly.intro": "1" } : {};
+      const env = {
+        document: { documentElement: { setAttribute: (key: string, value: string) => (attrs[key] = value) } },
+        sessionStorage: { getItem: (key: string) => session[key] ?? null, setItem: (key: string, value: string) => (session[key] = value) },
+        localStorage: { getItem: () => (settings ? JSON.stringify({ settings }) : null) },
+        matchMedia: () => ({ matches: Boolean(opts.reduce) }),
+      };
+      new Function("document", "sessionStorage", "localStorage", "matchMedia", "window", INTRO_SCRIPT)(
+        env.document, env.sessionStorage, env.localStorage, env.matchMedia, { matchMedia: env.matchMedia },
+      );
+      return { mode: attrs["data-intro"], marked: session["nowly.intro"] === "1" };
+    };
+    const first = introMode(null);
+    check("Entrada: primera vez, logo animado y se marca la sesión", first.mode === "animated" && first.marked);
+    check("Entrada: no se repite en la misma sesión", introMode(null, { seen: true }).mode === "skip");
+    check(
+      "Entrada: sin movimiento (o el sistema lo pide) → logo quieto",
+      introMode({ motion: "off", intro: "auto" }).mode === "static" && introMode({ motion: "subtle" }, { reduce: true }).mode === "static",
+    );
+    check(
+      "Entrada: se respeta la elección de Ajustes",
+      introMode({ motion: "off", intro: "animated" }).mode === "animated" && introMode({ intro: "none" }).mode === "skip" && introMode({ intro: "static" }).mode === "static",
+    );
+    check("Entrada: el logotipo vectorial tiene la palabra y la composición", WORDMARK.d.length > 1000 && !WORDMARK.d.includes("NaN") && LOCKUP_WIDTH > 1500);
+    check("Entrada: ajuste desconocido vuelve a «auto»", normalizePlannerData({ ...createSeedData(), settings: { ...createSeedData().settings, intro: "raro" } } as never).settings.intro === "auto");
+  } catch (error) {
+    check("Animación de entrada se verifica sin excepciones", false, String(error));
   }
 
   const passed = checks.filter((item) => item.pass).length;

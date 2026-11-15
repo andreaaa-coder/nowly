@@ -2,6 +2,8 @@ import localFont from "next/font/local";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import { Intro } from "@/components/intro";
+import { INTRO_SCRIPT } from "@/lib/intro-script";
 
 export const metadata: Metadata = {
   title: "Nowly — planificación diaria con apoyo",
@@ -44,8 +46,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         data-motion="subtle"
         data-ambient="off"
         data-density="normal"
+        suppressHydrationWarning
       >
-        <body className={`antialiased ${hyperlegible.variable}`}>{children}</body>
+        <head>
+          {/* Decide la animación de entrada antes de pintar (sin destellos). */}
+          <script dangerouslySetInnerHTML={{ __html: INTRO_SCRIPT }} />
+        </head>
+        <body className={`antialiased ${hyperlegible.variable}`}>
+          <Intro />
+          {children}
+        </body>
       </html>
     </>
   );

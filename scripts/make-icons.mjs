@@ -1,6 +1,8 @@
 // Genera todos los iconos PNG a partir de los SVG de public/.
 // Uso: npm run icons   (solo hace falta si cambia el diseño del icono)
 import sharp from "sharp";
+import opentype from "opentype.js";
+import { readFileSync } from "node:fs";
 import { mkdirSync, readdirSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
@@ -36,6 +38,41 @@ export function markSvg({ size = 512, scale = 1, background = null, radius = 0 }
 </svg>`);
 }
 
+// ---------- Palabra «Nowly» en vector ----------
+// Nunito ExtraBold convertida a trazos: así no hace falta cargar la fuente en la app
+// y el logotipo es idéntico en todas partes. Tamaño 100: altura de mayúscula ≈ 71.
+function wordmarkPath() {
+  const buf = readFileSync(path.join(ROOT, "node_modules/@fontsource/nunito/files/nunito-latin-800-normal.woff"));
+  const font = opentype.parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength));
+  const n = (v) => {
+    const r = Math.round(v * 100) / 100;
+    return Object.is(r, -0) ? "0" : String(r);
+  };
+  const size = 100;
+  const unit = size / font.unitsPerEm;
+  let x = 0;
+  let prev = null;
+  let d = "";
+  // Letra a letra: opentype.js no admite todas las sustituciones de Nunito, y
+  // toPathData redondea mal algunos valores, así que se serializa a mano.
+  for (const ch of "Nowly") {
+    const glyph = font.charToGlyph(ch);
+    if (prev) x += (font.getKerningValue(prev, glyph) || 0) * unit;
+    for (const c of glyph.getPath(x, 0, size).commands) {
+      if (c.type === "M" || c.type === "L") d += `${c.type}${n(c.x)} ${n(c.y)}`;
+      else if (c.type === "Q") d += `Q${n(c.x1)} ${n(c.y1)} ${n(c.x)} ${n(c.y)}`;
+      else if (c.type === "C") d += `C${n(c.x1)} ${n(c.y1)} ${n(c.x2)} ${n(c.y2)} ${n(c.x)} ${n(c.y)}`;
+      else if (c.type === "Z") d += "Z";
+    }
+    x += glyph.advanceWidth * unit;
+    prev = glyph;
+  }
+  return { d, width: Math.round(x * 100) / 100 };
+}
+
+// Composición horizontal (icono + palabra) en unidades del icono (512).
+export const LOCKUP = { wordScale: 3.6, gap: 82, baseline: 375 };
+
 async function png(svg, size, file) {
   mkdirSync(path.dirname(file), { recursive: true });
   await sharp(svg, { density: 384 }).resize(size, size).png().toFile(file);
@@ -60,22 +97,14 @@ if (existsSync(path.join(ROOT, "android/app/src/main/res"))) {
     await png(markSvg({ scale: 0.8 }), adaptive, res(`mipmap-${d}`, "ic_launcher_foreground.png"));
   }
 
-  // Pantalla de arranque: fondo crema con el icono en el centro, mismas medidas
-  // que las imágenes de la plantilla de Capacitor.
+  // Pantalla de arranque: solo el fondo crema. La animación del logotipo la
+  // hace la propia app (src/components/intro.tsx) en cuanto carga.
   const resDir = path.join(ROOT, "android/app/src/main/res");
   for (const dir of readdirSync(resDir).filter((d) => d.startsWith("drawable"))) {
     const file = path.join(resDir, dir, "splash.png");
     if (!existsSync(file)) continue;
     const { width, height } = await sharp(file).metadata();
-    const iconSize = Math.round(Math.min(width, height) * 0.28);
-    const icon = await sharp(markSvg({ background: INK, radius: 112 }), { density: 384 })
-      .resize(iconSize, iconSize)
-      .png()
-      .toBuffer();
-    const out = await sharp({ create: { width, height, channels: 4, background: CREAM } })
-      .composite([{ input: icon, gravity: "center" }])
-      .png()
-      .toBuffer();
+    const out = await sharp({ create: { width, height, channels: 3, background: CREAM } }).png().toBuffer();
     await sharp(out).toFile(file);
   }
 }
@@ -86,5 +115,27 @@ writeFileSync(pub("icon-maskable.svg"), markSvg({ background: INK, scale: 0.8 })
 mkdirSync(path.join(ROOT, "branding"), { recursive: true });
 writeFileSync(path.join(ROOT, "branding", "nowly-icon.svg"), markSvg({ background: INK, radius: 112 }));
 writeFileSync(path.join(ROOT, "branding", "nowly-mark.svg"), markSvg({}));
+
+const word = wordmarkPath();
+const wordWidth = Math.round(word.width * LOCKUP.wordScale);
+const lockupWidth = 512 + LOCKUP.gap + wordWidth;
+const wordTransform = `translate(${512 + LOCKUP.gap} ${LOCKUP.baseline}) scale(${LOCKUP.wordScale})`;
+writeFileSync(
+  path.join(ROOT, "branding", "nowly-wordmark.svg"),
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -78 ${word.width} 104" width="${Math.round(word.width * 4)}" height="416">\n  <path d="${word.d}" fill="${INK}"/>\n</svg>\n`,
+);
+const iconInner = markSvg({ background: INK, radius: 112 }).toString().replace(/^<svg[^>]*>|<\/svg>$/g, "").trim();
+writeFileSync(
+  path.join(ROOT, "branding", "nowly-logo.svg"),
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${lockupWidth} 512" width="${lockupWidth}" height="512">\n  ${iconInner}\n  <path transform="${wordTransform}" d="${word.d}" fill="${INK}"/>\n</svg>\n`,
+);
+// Datos para la animación de entrada (se importan desde la app).
+writeFileSync(
+  path.join(ROOT, "src", "lib", "brand.ts"),
+  `// Archivo generado por scripts/make-icons.mjs (npm run icons). No editar a mano.\n` +
+    `export const BRAND = ${JSON.stringify({ ink: INK, cream: CREAM, sand: SAND, coral: CORAL, sage: SAGE })} as const;\n` +
+    `export const WORDMARK = ${JSON.stringify({ d: word.d, width: word.width, scale: LOCKUP.wordScale, x: 512 + LOCKUP.gap, baseline: LOCKUP.baseline })} as const;\n` +
+    `export const LOCKUP_WIDTH = ${lockupWidth};\n`,
+);
 
 console.log("Iconos generados.");

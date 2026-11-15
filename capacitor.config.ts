@@ -11,6 +11,8 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: "https",
   },
+  // Mismo crema que la pantalla de arranque y la animación de entrada: sin destellos blancos.
+  backgroundColor: "#F6F1E7",
   android: {
     allowMixedContent: false,
   },
@@ -18,7 +20,7 @@ const config: CapacitorConfig = {
     LocalNotifications: {
       // android/app/src/main/res/drawable/ic_stat_nowly.xml
       smallIcon: "ic_stat_nowly",
-      iconColor: "#3a5741",
+      iconColor: "#24414D",
     },
   },
 };
