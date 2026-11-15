@@ -379,6 +379,8 @@ export type ReminderOptions = {
   quietFrom: string;
   quietTo: string;
   labelFor: (block: Block) => string;
+  /** Hora de referencia (solo para pruebas). Por defecto, ahora. */
+  now?: number;
 };
 
 export function inQuietHours(minuteOfDay: number, from: string, to: string): boolean {
@@ -389,7 +391,8 @@ export function inQuietHours(minuteOfDay: number, from: string, to: string): boo
 
 /** Crea la lista de recordatorios pendientes para los bloques de hoy. */
 export function buildReminders(blocks: Block[], options: ReminderOptions): PlannedReminder[] {
-  const date = todayKey();
+  const reference = options.now ?? Date.now();
+  const date = todayKey(new Date(reference));
   const dayStart = new Date(`${date}T00:00:00`).getTime();
   const result: PlannedReminder[] = [];
   for (const block of blocks) {
@@ -409,7 +412,7 @@ export function buildReminders(blocks: Block[], options: ReminderOptions): Plann
       if (!enabled) continue;
       const fireMinute = endMinutes - minutes;
       const fireAt = dayStart + fireMinute * 60000;
-      if (fireAt <= Date.now()) continue;
+      if (fireAt <= reference) continue;
       if (options.quietHoursEnabled && inQuietHours(fireMinute, options.quietFrom, options.quietTo)) continue;
       result.push({ id: `${block.id}-${minutes}`, blockId: block.id, fireAt, title, body });
     }

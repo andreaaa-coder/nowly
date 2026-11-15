@@ -206,9 +206,12 @@ export async function GET() {
 
   /* ---------------- 4. Recordatorios ---------------- */
   try {
-    const base = todayKey();
-    // Horas relativas a ahora, para que la prueba no dependa de la hora del día.
-    const nowMinutes = new Date().getHours() * 60 + new Date().getMinutes();
+    // Hora fija de referencia (hoy a las 08:00): la prueba no depende de la hora
+    // real. Antes, por la noche, los bloques «dentro de 3 horas» pasaban de medianoche.
+    const reference = new Date();
+    reference.setHours(8, 0, 0, 0);
+    const base = todayKey(reference);
+    const nowMinutes = 8 * 60;
     const slot = (offsetMin: number, lengthMin: number) => ({
       startTime: minutesToHHMM(nowMinutes + offsetMin),
       endTime: minutesToHHMM(nowMinutes + offsetMin + lengthMin),
@@ -231,11 +234,12 @@ export async function GET() {
       quietFrom: "21:00",
       quietTo: "08:00",
       labelFor: () => "Bloque",
+      now: reference.getTime(),
     };
     const built = buildReminders(blocks, opts);
     // Dos bloques pendientes con 3 avisos cada uno; el bloque hecho no genera ninguno.
     check("buildReminders crea avisos para bloques pendientes", built.length === 6, `${built.length} (el bloque hecho no genera avisos)`);
-    check("Los avisos son en el futuro", built.every((item) => item.fireAt > Date.now()), "");
+    check("Los avisos son en el futuro", built.every((item) => item.fireAt > reference.getTime()), "");
     check("Cada aviso apunta a un bloque concreto", built.every((item) => ["b1", "b2"].includes(item.blockId)), "");
 
     const spaced = applyBackgroundSpacing(built);

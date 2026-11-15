@@ -37,7 +37,10 @@ function Header() {
       style={{ backdropFilter: settings.motion === "off" ? "none" : undefined }}
     >
       <div className="mx-auto flex w-full max-w-[680px] items-center justify-between gap-3 px-4 py-2.5">
-        <div className="min-w-0">
+        <div className="flex min-w-0 items-center gap-2.5">
+          {/* eslint-disable-next-line @next/next/no-img-element -- SVG local, sin optimizar a propósito (exportación estática) */}
+          <img src="/icon.svg" alt="" width={32} height={32} className="shrink-0 rounded-[9px]" />
+          <div className="min-w-0">
           <p className="caption font-bold" style={{ color: "var(--accent-strong)", letterSpacing: "0.04em" }}>
             Nowly
           </p>
@@ -45,6 +48,7 @@ function Header() {
             {settings.profileName ? settings.profileName : "Perfil local"}
             {ready ? ` · ${clockText(now)}` : ""}
           </p>
+          </div>
         </div>
         <div className="flex items-center gap-1.5">
           {pending > 0 ? (
