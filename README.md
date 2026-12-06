@@ -1,2 +1,2 @@
 # nowly
-Autism/ADHD
+Autism/ADHD productivity app (under development)
