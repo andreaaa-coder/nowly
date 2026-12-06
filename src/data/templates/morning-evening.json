@@ -1,0 +1,96 @@
+[
+  {
+    "id": "tpl-morning-launch",
+    "title": "Rutina de la mañana",
+    "category": "morning",
+    "tags": { "energy": "medium", "sensory": "low" },
+    "estimateMin": 35,
+    "doneWhen": "Estás vestido y con desayuno hecho, y la bolsa está junto a la puerta.",
+    "steps": {
+      "broad": ["Arreglarte", "Desayunar", "Preparar lo que llevas"],
+      "medium": [
+        "Beber agua",
+        "Ducharse",
+        "Vestirse con la ropa preparada",
+        "Desayunar sin pantallas",
+        "Dejar la bolsa junto a la puerta"
+      ],
+      "tiny": [
+        "Sentarte en el borde de la cama y poner los pies en el suelo",
+        "Beber un vaso de agua",
+        "Abrir la ducha y entrar",
+        "Lavar el cuerpo y salir del agua",
+        "Secarte y ponerte la ropa de ayer preparada",
+        "Llenar un plato sencillo y comerlo",
+        "Dejar la bolsa y las llaves junto a la puerta",
+        "Poner el temporizador de salida"
+      ]
+    }
+  },
+  {
+    "id": "tpl-morning-meds",
+    "title": "Tomar la medicación de la mañana",
+    "category": "morning",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 5,
+    "doneWhen": "La pastilla está tomada y el botellín está cerrado donde lo ves.",
+    "steps": {
+      "broad": ["Preparar la medicación", "Tomarla", "Dejarla en su sitio"],
+      "medium": ["Coger el vaso", "Tomar la pastilla", "Beber agua", "Cerrar el botellín"],
+      "tiny": [
+        "Llenar un vaso con agua",
+        "Abrir el botellín",
+        "Sacar la pastilla y ponerla en la mano",
+        "Tomarla con un sorbo de agua",
+        "Cerrar el botellín y dejarlo donde lo ves cada mañana"
+      ]
+    }
+  },
+  {
+    "id": "tpl-evening-winddown",
+    "title": "Rutina de bajar el ritmo por la noche",
+    "category": "evening",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 25,
+    "doneWhen": "La luz está baja, los dientes lavados y el primer paso de mañana está escrito.",
+    "steps": {
+      "broad": ["Bajar la luz", "Cerrar la cocina", "Preparar mañana", "Ir a la cama"],
+      "medium": [
+        "Bajar la luz principal",
+        "Cerrar la cocina",
+        "Escribir el primer paso de mañana",
+        "Lavarte los dientes",
+        "Tumbarse sin obligación de dormir"
+      ],
+      "tiny": [
+        "Apagar la luz grande y encender una lámpara pequeña",
+        "Poner los platos usados junto al fregadero",
+        "Escribir en un papel el primer paso de mañana",
+        "Preparar la ropa de mañana en una silla",
+        "Lavarte los dientes",
+        "Tumbarse y estirar las piernas"
+      ]
+    }
+  },
+  {
+    "id": "tpl-evening-reset-kitchen",
+    "title": "Cerrar la cocina antes de dormir",
+    "category": "evening",
+    "tags": { "energy": "medium", "sensory": "medium" },
+    "estimateMin": 15,
+    "doneWhen": "La encimera está despejada y no hay platos sucios fuera del fregadero.",
+    "steps": {
+      "broad": ["Despejar la encimera", "Fregar o meter la lavavajillas", "Poner el temporizador"],
+      "medium": ["Poner un temporizador de 10 minutos", "Recoger la encimera", "Fregar los platos", "Secar y guardar lo que uses hoy"],
+      "tiny": [
+        "Poner un temporizador de 10 minutos",
+        "Coger una bolsa para lo que se tira",
+        "Tirar los restos de la encimera",
+        "Meter los platos en la lavavajillas",
+        "Fregar a mano lo que no cabe",
+        "Secar la encimera con un paño",
+        "Apagar la luz de la cocina"
+      ]
+    }
+  }
+]

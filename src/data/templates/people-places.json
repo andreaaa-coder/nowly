@@ -1,0 +1,89 @@
+[
+  {
+    "id": "tpl-selfcare-shower",
+    "title": "Ducharse y vestirse",
+    "category": "selfcare",
+    "tags": { "energy": "medium", "sensory": "high" },
+    "estimateMin": 20,
+    "doneWhen": "Estás duchado y con ropa puesta.",
+    "steps": {
+      "broad": ["Preparar la ropa", "Ducharte", "Vestirte"],
+      "medium": ["Dejar la ropa y la toalla listas", "Ducharte", "Secarte", "Vestirte", "Beber agua"],
+      "tiny": [
+        "Dejar la toalla y la ropa al alcance",
+        "Abrir el agua y esperar a que salga caliente",
+        "Entrar en la ducha",
+        "Lavarte el pelo o el cuerpo",
+        "Aclarar despacio",
+        "Cerrar el agua y salir",
+        "Secarte sin prisa",
+        "Ponerte la ropa que has preparado"
+      ]
+    }
+  },
+  {
+    "id": "tpl-appointments-before",
+    "title": "Preparar una cita médica o gestión",
+    "category": "appointments",
+    "tags": { "energy": "medium", "sensory": "low" },
+    "estimateMin": 15,
+    "doneWhen": "Tienes escrito lo que vas a preguntar y la bolsa preparada.",
+    "steps": {
+      "broad": ["Escribir las preguntas", "Preparar los papeles", "Preparar la bolsa"],
+      "medium": ["Escribir dos preguntas", "Juntar los papeles", "Poner agua y un snack", "Comprobar la hora y el trayecto"],
+      "tiny": [
+        "Abrir una nota en el móvil",
+        "Escribir la primera pregunta",
+        "Escribir la segunda pregunta",
+        "Poner los papeles en la misma carpeta",
+        "Meter una botella de agua en la bolsa",
+        "Comprobar la hora de la cita",
+        "Mirar cuánto se tarda en llegar"
+      ]
+    }
+  },
+  {
+    "id": "tpl-transitions-leaving",
+    "title": "Salir de casa",
+    "category": "transitions",
+    "tags": { "energy": "low", "sensory": "medium" },
+    "estimateMin": 10,
+    "doneWhen": "Estás fuera de la puerta con las llaves, el móvil y la bolsa.",
+    "steps": {
+      "broad": ["Comprobar lo básico", "Preparar la bolsa", "Salir"],
+      "medium": ["Decir la hora de salida en voz alta", "Llaves, móvil y cartera", "Agua y medicación", "Ponerse los zapatos", "Un respiración lenta y salir"],
+      "tiny": [
+        "Decir en voz alta a qué hora tienes que estar fuera",
+        "Tocar el bolsillo de las llaves",
+        "Tocar el bolsillo del móvil",
+        "Meter la cartera en la bolsa",
+        "Meter agua y medicación",
+        "Ponerse los zapatos",
+        "Ponerse la chaqueta",
+        "Pararte en la puerta y respirar una vez"
+      ]
+    }
+  },
+  {
+    "id": "tpl-sensory-recovery",
+    "title": "Recuperarse de una sobrecarga sensorial",
+    "category": "sensory",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 20,
+    "doneWhen": "Has estado en un sitio tranquilo sin tareas y notas el cuerpo más suelto.",
+    "steps": {
+      "broad": ["Bajar el estímulo", "Quedarse quieto", "Volver poco a poco"],
+      "medium": ["Ir a un sitio tranquilo", "Bajar la luz y el sonido", "Quedarte 10 minutos sin tarea", "Beber agua", "Volver a la actividad si quieres"],
+      "tiny": [
+        "Ir a la habitación más tranquila",
+        "Bajar la luz o cerrar la persiana",
+        "Poner los auriculares sin música o con un sonido muy bajo",
+        "Sentarte o tumbarte",
+        "Quedarte diez minutos sin hacer ninguna tarea",
+        "Beber unos sorbos de agua",
+        "Estirar los hombros y las manos",
+        "Decidir si vuelves a lo que estabas haciendo"
+      ]
+    }
+  }
+]

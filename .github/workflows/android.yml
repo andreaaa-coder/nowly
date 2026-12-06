@@ -1,0 +1,90 @@
+name: APK de Android
+
+# Compila el APK en cada push (cualquier rama) o a mano desde la pestaña Actions,
+# y lo publica en Releases para descargarlo desde el móvil.
+on:
+  push:
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # El número de versión sube en cada compilación: Android acepta la
+      # nueva como actualización y conserva los datos.
+      NOWLY_VERSION_CODE: ${{ github.run_number }}
+      NOWLY_VERSION_NAME: 0.5.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Comprobar tipos y lint
+        run: |
+          npm run typecheck
+          npm run lint
+
+      - name: Exportar la web para el APK
+        run: npm run build:web-android
+
+      - name: Sincronizar Capacitor
+        run: npx cap sync android
+
+      - name: Compilar el APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Preparar el archivo
+        run: |
+          mkdir -p apk
+          cp android/app/build/outputs/apk/release/app-release.apk "apk/nowly-0.5.${{ github.run_number }}.apk"
+          ls -la apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nowly-apk-${{ github.run_number }}
+          path: apk/*.apk
+          retention-days: 30
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v0.5.${{ github.run_number }}"
+          NOTES="APK de Nowly compilado desde la rama ${GITHUB_REF_NAME} (commit ${GITHUB_SHA::7}).
+
+          Cómo instalar: abre esta página en el móvil, toca el archivo .apk y acepta «instalar aplicaciones de origen desconocido».
+          Se instala encima de la versión anterior sin borrar los datos."
+          gh release create "$TAG" apk/*.apk \
+            --target "$GITHUB_SHA" \
+            --title "Nowly 0.5.${{ github.run_number }}" \
+            --notes "$NOTES" \
+            --latest

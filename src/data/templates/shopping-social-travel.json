@@ -1,0 +1,198 @@
+[
+  {
+    "id": "tpl-shopping-online",
+    "title": "Comprar algo por internet",
+    "category": "shopping",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 20,
+    "doneWhen": "La compra está terminada y el recibo guardado.",
+    "steps": {
+      "broad": ["Escribir lo que hace falta", "Comparar dos opciones", "Terminar la compra"],
+      "medium": ["Escribir el producto y el precio máximo", "Abrir la tienda", "Comparar dos opciones", "Añadir al carrito", "Terminar la compra", "Guardar el recibo"],
+      "tiny": [
+        "Escribir en un papel el producto y el precio máximo",
+        "Abrir la tienda en el móvil",
+        "Buscar el producto",
+        "Mirar dos opciones como máximo",
+        "Añadir una al carrito",
+        "Dejar el móvil un momento antes de pagar",
+        "Pulsar terminar la compra",
+        "Hacer una captura del recibo"
+      ]
+    }
+  },
+  {
+    "id": "tpl-shopping-supermarket",
+    "title": "Ir al supermercado",
+    "category": "shopping",
+    "tags": { "energy": "medium", "sensory": "high" },
+    "estimateMin": 40,
+    "doneWhen": "La compra está en casa y los productos de frío guardados.",
+    "steps": {
+      "broad": ["Preparar la lista", "Hacer la compra", "Guardar todo"],
+      "medium": ["Coger la lista y una bolsa", "Ir al supermercado", "Recorrer una sola vez", "Pagar", "Llegar y guardar"],
+      "tiny": [
+        "Coger la lista del móvil o del papel",
+        "Coger una bolsa plegable",
+        "Decir en voz alta cuánto te has de gastar",
+        "Entrar y coger un cesto",
+        "Recorrer las secciones en orden, sin volver atrás",
+        "Coger solo lo que está en la lista",
+        "Hacer la cola y pagar",
+        "Llegar a casa y guardar primero lo de la nevera"
+      ]
+    }
+  },
+  {
+    "id": "tpl-shopping-pickup",
+    "title": "Recoger un paquete o un pedido",
+    "category": "shopping",
+    "tags": { "energy": "low", "sensory": "medium" },
+    "estimateMin": 20,
+    "doneWhen": "El paquete está en casa y abierto si hacía falta.",
+    "steps": {
+      "broad": ["Preparar el código", "Ir al punto de recogida", "Traerlo a casa"],
+      "medium": ["Buscar el código de recogida", "Comprobar el horario", "Ir al punto", "Recoger el paquete", "Abrirlo en casa"],
+      "tiny": [
+        "Buscar el código de recogida en el móvil",
+        "Hacer una captura del código",
+        "Comprobar el horario de apertura",
+        "Coger las llaves y el móvil",
+        "Ir al punto de recogida",
+        "Enseñar el código",
+        "Coger el paquete",
+        "Abrirlo en casa y tirar el embalaje"
+      ]
+    }
+  },
+  {
+    "id": "tpl-shopping-return",
+    "title": "Devolver una compra",
+    "category": "shopping",
+    "tags": { "energy": "medium", "sensory": "medium" },
+    "estimateMin": 25,
+    "doneWhen": "El paquete está preparado y entregado, o la etiqueta está impresa y la fecha apuntada.",
+    "steps": {
+      "broad": ["Preparar la devolución", "Empaquetar", "Entregarla"],
+      "medium": ["Buscar el pedido", "Imprimir la etiqueta", "Meterlo en una caja", "Llevarlo al punto", "Guardar el justificante"],
+      "tiny": [
+        "Abrir el pedido en el móvil",
+        "Buscar el botón de devolución",
+        "Guardar la etiqueta en el móvil",
+        "Buscar una caja que sirva",
+        "Meter el producto y cerrar la caja",
+        "Pegar la etiqueta",
+        "Apuntar la fecha límite de entrega",
+        "Llevarlo al punto y guardar el justificante"
+      ]
+    }
+  },
+  {
+    "id": "tpl-social-prepare-visit",
+    "title": "Preparar una visita o una quedada",
+    "category": "social",
+    "tags": { "energy": "medium", "sensory": "medium" },
+    "estimateMin": 20,
+    "doneWhen": "Sabes a qué hora vas, cómo llegas y tienes preparado lo que llevas.",
+    "steps": {
+      "broad": ["Confirmar la hora", "Preparar lo que llevas", "Mirar el trayecto"],
+      "medium": ["Confirmar la hora y el lugar", "Mirar cómo llegar", "Preparar la bolsa", "Decidir a qué hora sales"],
+      "tiny": [
+        "Escribir en el móvil la hora y el lugar",
+        "Enviar un mensaje corto para confirmar",
+        "Mirar cuánto se tarda en llegar",
+        "Elegir si vas en transporte o andando",
+        "Poner agua y un snack en la bolsa",
+        "Preparar la ropa en una silla",
+        "Decir en voz alta a qué hora sales",
+        "Dejar la bolsa junto a la puerta"
+      ]
+    }
+  },
+  {
+    "id": "tpl-social-recover-after",
+    "title": "Recuperarse después de un evento social",
+    "category": "social",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 30,
+    "doneWhen": "Has estado en silencio un rato, has bebido agua y no tienes nada más previsto.",
+    "steps": {
+      "broad": ["Bajar el estímulo", "Recuperar el cuerpo", "No planear nada más"],
+      "medium": ["Ir a un sitio tranquilo", "Beber agua", "Quedarte un rato sin tarea", "Comer algo sencillo", "No añadir planes"],
+      "tiny": [
+        "Ir a la habitación más tranquila",
+        "Cerrar la puerta",
+        "Bajar la luz o cerrar la persiana",
+        "Beber unos sorbos de agua",
+        "Sentarte o tumbarte sin móvil",
+        "Quedarte diez minutos sin hacer nada",
+        "Comer algo que no haga falta cocinar",
+        "Mirar la agenda y comprobar que no hay nada más hoy"
+      ]
+    }
+  },
+  {
+    "id": "tpl-social-message-reply",
+    "title": "Responder un mensaje que llevas pendiente",
+    "category": "social",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "El mensaje está enviado.",
+    "steps": {
+      "broad": ["Abrir el mensaje", "Escribir la respuesta", "Enviarla"],
+      "medium": ["Abrir la conversación", "Leer el último mensaje", "Escribir dos líneas", "Enviar"],
+      "tiny": [
+        "Abrir la conversación",
+        "Leer solo el último mensaje",
+        "Escribir la primera frase corta",
+        "Escribir la segunda línea",
+        "Reler una vez",
+        "Pulsar enviar",
+        "Cerrar la aplicación"
+      ]
+    }
+  },
+  {
+    "id": "tpl-travel-pack-bag",
+    "title": "Hacer la maleta o la bolsa",
+    "category": "travel",
+    "tags": { "energy": "medium", "sensory": "medium" },
+    "estimateMin": 30,
+    "doneWhen": "La bolsa está cerrada con lo básico dentro y al lado de la puerta.",
+    "steps": {
+      "broad": ["Escribir la lista", "Sacar todo", "Meterlo y cerrar"],
+      "medium": ["Escribir lo básico", "Sacar la ropa sobre la cama", "Meter por categorías", "Añadir cargador y medicación", "Cerrar la bolsa"],
+      "tiny": [
+        "Escribir en el móvil cinco cosas básicas",
+        "Vaciar la bolsa sobre la cama",
+        "Meter la ropa doblada por montones",
+        "Meter el cargador y los cables",
+        "Meter la medicación",
+        "Meter agua y un snack",
+        "Comprobar la lista una vez",
+        "Cerrar la bolsa y dejarla junto a la puerta"
+      ]
+    }
+  },
+  {
+    "id": "tpl-travel-check-documents",
+    "title": "Comprobar horarios y documentos de un viaje",
+    "category": "travel",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 15,
+    "doneWhen": "La hora, el lugar y los documentos están anotados en el móvil.",
+    "steps": {
+      "broad": ["Comprobar la hora", "Comprobar los documentos", "Anotarlo todo"],
+      "medium": ["Abrir la reserva", "Comprobar la hora de salida", "Comprobar el documento", "Hacer una captura", "Apuntar la hora de salir de casa"],
+      "tiny": [
+        "Abrir la reserva o el correo del billete",
+        "Escribir la hora de salida en una nota",
+        "Comprobar el documento que hace falta",
+        "Hacer una captura del billete",
+        "Calcular a qué hora hay que salir de casa",
+        "Apuntar esa hora en la nota",
+        "Poner un aviso para esa hora"
+      ]
+    }
+  }
+]

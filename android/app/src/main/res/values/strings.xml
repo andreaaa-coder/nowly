@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Nowly</string>
+    <string name="title_activity_main">Nowly</string>
+    <string name="package_name">app.nowly.planner</string>
+    <string name="custom_url_scheme">app.nowly.planner</string>
+</resources>

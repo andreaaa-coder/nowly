@@ -1,0 +1,192 @@
+[
+  {
+    "id": "tpl-home-trash",
+    "title": "Sacar la basura",
+    "category": "home",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "La bolsa está fuera y hay una bolsa nueva puesta en el cubo.",
+    "steps": {
+      "broad": ["Cerrar la bolsa", "Sacarla", "Poner una bolsa nueva"],
+      "medium": ["Cerrar la bolsa con un nudo", "Llevarla fuera", "Poner una bolsa nueva", "Lavarse las manos"],
+      "tiny": [
+        "Quitar la bolsa del cubo",
+        "Hacer un nudo para cerrarla",
+        "Decir en voz alta el color del contenedor",
+        "Llevar la bolsa hasta el contenedor",
+        "Tirarla",
+        "Volver y poner una bolsa nueva",
+        "Lavarse las manos"
+      ]
+    }
+  },
+  {
+    "id": "tpl-home-change-bed",
+    "title": "Cambiar las sábanas",
+    "category": "home",
+    "tags": { "energy": "medium", "sensory": "low" },
+    "estimateMin": 20,
+    "doneWhen": "La cama tiene sábana y funda de almohada limpias.",
+    "steps": {
+      "broad": ["Quitar las sábanas", "Poner las limpias", "Hacer la cama"],
+      "medium": ["Quitar la funda de la almohada", "Quitar la sábana", "Poner la sábana nueva", "Poner la funda nueva", "Estirar y hacer la cama"],
+      "tiny": [
+        "Quitar la funda de la almohada",
+        "Quitar la sábana de arriba",
+        "Llevarlas junto a la lavadora",
+        "Coger la sábana limpia del armario",
+        "Ponerla en una esquina y luego en la contraria",
+        "Poner la funda nueva en la almohada",
+        "Estirar la sábana con las manos",
+        "Tender la manta por encima"
+      ]
+    }
+  },
+  {
+    "id": "tpl-home-plant-water",
+    "title": "Regar las plantas",
+    "category": "home",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 10,
+    "doneWhen": "Todas las plantas tienen agua y el regadero está vacío.",
+    "steps": {
+      "broad": ["Llenar el regadero", "Regar cada planta", "Dejar el regadero en su sitio"],
+      "medium": ["Llenar el regadero", "Recorrer las plantas una vez", "Echar agua a cada una", "Vaciar lo que sobra"],
+      "tiny": [
+        "Llenar el regadero hasta la mitad",
+        "Empezar por la planta más cercana",
+        "Echar agua hasta que salga un poco por abajo",
+        "Pasar a la siguiente",
+        "Repetir hasta la última",
+        "Vaciar lo que sobra en el fregadero",
+        "Dejar el regadero en su sitio"
+      ]
+    }
+  },
+  {
+    "id": "tpl-home-desk-reset",
+    "title": "Despejar la mesa de trabajo",
+    "category": "home",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 15,
+    "doneWhen": "La mesa tiene solo lo que se usa hoy y el resto está en una caja.",
+    "steps": {
+      "broad": ["Quitar lo que sobra", "Dejar lo necesario", "Pasar el paño"],
+      "medium": ["Coger una caja", "Quitar todo lo que no sea de hoy", "Dejar el cuaderno y el ordenador", "Pasar el paño", "Tirar lo que se puede tirar"],
+      "tiny": [
+        "Coger una caja vacía",
+        "Coger tres cosas de la mesa y meterlas en la caja",
+        "Coger tres cosas más",
+        "Dejar solo el cuaderno y el ordenador",
+        "Pasar el paño por la superficie",
+        "Tirar los papeles que no sirven",
+        "Dejar la caja en el suelo"
+      ]
+    }
+  },
+  {
+    "id": "tpl-cooking-breakfast-basic",
+    "title": "Desayunar algo sencillo",
+    "category": "cooking",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 15,
+    "doneWhen": "Has comido algo y has bebido agua.",
+    "steps": {
+      "broad": ["Elegir sin pensar mucho", "Prepararlo", "Comerlo"],
+      "medium": ["Elegir lo más sencillo que haya", "Prepararlo", "Comer sentado", "Beber agua", "Dejar lo usado en el fregadero"],
+      "tiny": [
+        "Abrir la nevera y coger lo primero que sirva",
+        "Poner un plato",
+        "Sacar lo elegido",
+        "Prepararlo sin cocinar si es posible",
+        "Sentarte para comerlo",
+        "Beber un vaso de agua",
+        "Dejar el plato en el fregadero"
+      ]
+    }
+  },
+  {
+    "id": "tpl-cooking-prepare-lunch-box",
+    "title": "Preparar la comida para llevar",
+    "category": "cooking",
+    "tags": { "energy": "medium", "sensory": "medium" },
+    "estimateMin": 20,
+    "doneWhen": "El táper está cerrado y en la bolsa.",
+    "steps": {
+      "broad": ["Elegir lo que llevas", "Prepararlo", "Cerrar el táper"],
+      "medium": ["Coger el táper", "Poner la primera cosa", "Añadir fruta", "Cerrar bien", "Dejarlo en la bolsa"],
+      "tiny": [
+        "Coger el táper y la tapa",
+        "Poner la primera comida dentro",
+        "Añadir una segunda cosa",
+        "Añadir una fruta entera",
+        "Cerrar la tapa hasta el final",
+        "Comprobar que no se abre",
+        "Dejarlo en la bolsa junto a la puerta"
+      ]
+    }
+  },
+  {
+    "id": "tpl-cooking-tidy-while-waiting",
+    "title": "Ordenar la cocina mientras se hace la comida",
+    "category": "cooking",
+    "tags": { "energy": "low", "sensory": "medium" },
+    "estimateMin": 15,
+    "doneWhen": "La encimera está más despejada que al empezar.",
+    "steps": {
+      "broad": ["Poner el temporizador", "Recoger mientras esperas", "Parar al terminar"],
+      "medium": ["Poner un temporizador de 10 minutos", "Recoger la encimera", "Fregar un vaso", "Parar cuando suene"],
+      "tiny": [
+        "Poner un temporizador de 10 minutos",
+        "Coger una bolsa para lo que se tira",
+        "Tirar los restos de la encimera",
+        "Fregar un vaso",
+        "Fregar un plato",
+        "Parar en cuanto suene el temporizador",
+        "Secar las manos"
+      ]
+    }
+  },
+  {
+    "id": "tpl-selfcare-teeth",
+    "title": "Lavarse los dientes",
+    "category": "selfcare",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 5,
+    "doneWhen": "Los dientes están lavados y el cepillo está aclarado.",
+    "steps": {
+      "broad": ["Coger el cepillo", "Lavarse", "Aclarar"],
+      "medium": ["Coger el cepillo y la pasta", "Lavarse", "Escupir", "Aclarar el cepillo", "Dejarlo en su sitio"],
+      "tiny": [
+        "Coger el cepillo",
+        "Poner pasta",
+        "Lavarse los dientes de arriba",
+        "Lavarse los dientes de abajo",
+        "Escupir",
+        "Aclarar el cepillo",
+        "Dejarlo en su sitio"
+      ]
+    }
+  },
+  {
+    "id": "tpl-selfcare-hands-face",
+    "title": "Lavarse la cara y las manos",
+    "category": "selfcare",
+    "tags": { "energy": "low", "sensory": "low" },
+    "estimateMin": 5,
+    "doneWhen": "La cara y las manos están lavadas y secas.",
+    "steps": {
+      "broad": ["Abrir el agua", "Lavarse", "Secarse"],
+      "medium": ["Abrir el agua", "Mojarse la cara", "Enjabonar", "Aclarar", "Secarse con la toalla"],
+      "tiny": [
+        "Abrir el agua y esperar unos segundos",
+        "Mojarse las manos",
+        "Mojarse la cara",
+        "Enjabonar la cara",
+        "Aclarar",
+        "Cerrar el agua",
+        "Secarse con la toalla"
+      ]
+    }
+  }
+]
